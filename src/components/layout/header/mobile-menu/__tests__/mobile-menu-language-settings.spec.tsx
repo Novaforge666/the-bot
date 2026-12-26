@@ -10,10 +10,12 @@ import MobileMenu from '../mobile-menu';
 // Built inside the factory: jest hoists jest.mock above module-scope consts.
 jest.mock('@deriv-com/ui', () => {
     type TChildren = { children?: React.ReactNode };
+    /* eslint-disable react/display-name -- mock subcomponents assigned as statics */
     const Drawer = ({ children }: TChildren) => <div>{children}</div>;
     Drawer.Header = ({ children }: TChildren) => <div>{children}</div>;
     Drawer.Content = ({ children }: TChildren) => <div>{children}</div>;
     Drawer.Footer = ({ children }: TChildren) => <div>{children}</div>;
+    /* eslint-enable react/display-name */
 
     return {
         Drawer,

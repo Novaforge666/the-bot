@@ -1,0 +1,22 @@
+# Dependencies / build output
+node_modules/
+dist/
+out/
+coverage/
+
+# Logs / editor & OS noise
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Local env files — never commit secrets.
+# NOTE: `.env.production` is intentionally NOT ignored: the deploy pipeline
+# (App Builder BFF / Heroku) writes the public App ID there at build time and
+# `rsbuild.config.ts` loads it via `loadEnv({ mode: 'production' })`.
+# Never put real secrets (API tokens, private keys) in `.env.production`.
+.env
+.env.local
+.env.*.local
+.env.development
+.env.test

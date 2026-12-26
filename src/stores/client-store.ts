@@ -9,6 +9,7 @@ import { removeCookies } from '@/components/shared/utils/storage/storage';
 import { observer as globalObserver, observer } from '@/external/bot-skeleton';
 import { api_base } from '@/external/bot-skeleton/services/api/api-base';
 import { ErrorLogger } from '@/utils/error-logger';
+import { safeJsonParse } from '@/utils/safe-json-parse';
 import type { Balance } from '@deriv/api-types';
 import {
     authData$,
@@ -217,12 +218,15 @@ export default class ClientStore {
     };
 
     getCurrency = () => {
-        const clientAccounts = JSON.parse(localStorage.getItem('clientAccounts') ?? '{}');
+        const clientAccounts = safeJsonParse<Record<string, { currency?: string }>>(
+            localStorage.getItem('clientAccounts'),
+            {},
+        );
         return clientAccounts[this.loginid]?.currency ?? '';
     };
 
     getToken = () => {
-        const accountList = JSON.parse(localStorage.getItem('accountsList') ?? '{}');
+        const accountList = safeJsonParse<Record<string, string>>(localStorage.getItem('accountsList'), {});
         return accountList[this.loginid] ?? '';
     };
 
