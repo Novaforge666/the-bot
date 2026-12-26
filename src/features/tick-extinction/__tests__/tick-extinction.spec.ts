@@ -3,6 +3,7 @@ import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from '../ga
 import { buildDigitBot, parseDigitBotBuildParams, DIGIT_BUILDER_DEFAULTS } from '../digit-builder';
 import { TickExtinctionLibraryStore, cleanLibraryBotName } from '../library-store';
 import type RootStore from '@/stores/root-store';
+import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
 
 const makeRootStoreMock = () => {
     const rootStore = {
@@ -150,6 +151,17 @@ describe('digit-builder', () => {
     it('falls back to defaults for unreadable XML', () => {
         expect(parseDigitBotBuildParams('not xml').symbol).toBe(DIGIT_BUILDER_DEFAULTS.symbol);
         expect(parseDigitBotBuildParams('').stake).toBe(DIGIT_BUILDER_DEFAULTS.stake);
+    });
+});
+
+describe('Free Bots tab placement', () => {
+    it('sits between Bot Builder and Charts with aligned ids', () => {
+        expect(DBOT_TABS.BOT_BUILDER).toBe(1);
+        expect(DBOT_TABS.FREE_BOTS).toBe(DBOT_TABS.BOT_BUILDER + 1);
+        expect(DBOT_TABS.CHART).toBe(DBOT_TABS.FREE_BOTS + 1);
+        expect(DBOT_TABS.TUTORIAL).toBe(DBOT_TABS.CHART + 1);
+        expect(TAB_IDS[DBOT_TABS.FREE_BOTS]).toBe('id-free-bots');
+        expect(TAB_IDS).toHaveLength(DBOT_TABS.TUTORIAL + 1);
     });
 });
 

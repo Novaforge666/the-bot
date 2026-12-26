@@ -107,7 +107,10 @@ const Cards = observer(({ is_mobile, has_dashboard_strategies }: TCardProps) => 
             icon: <DerivLightBotBuilderIcon height='48px' width='48px' />,
             content: <Localize i18n_default_text='Bot Gallery' />,
             callback: () => {
-                document.getElementById('te-gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setActiveTab(DBOT_TABS.FREE_BOTS);
+                window.setTimeout(() => {
+                    document.getElementById('te-gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
                 /* [AI] - Analytics event tracking removed - see migrate-docs/MONITORING_PACKAGES.md for re-implementation guide */
                 /* [/AI] */
             },
@@ -117,7 +120,10 @@ const Cards = observer(({ is_mobile, has_dashboard_strategies }: TCardProps) => 
             icon: <DerivLightQuickStrategyIcon height='48px' width='48px' />,
             content: <Localize i18n_default_text='Digit Builder' />,
             callback: () => {
-                document.getElementById('te-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setActiveTab(DBOT_TABS.FREE_BOTS);
+                window.setTimeout(() => {
+                    document.getElementById('te-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
                 /* [AI] - Analytics event tracking removed - see migrate-docs/MONITORING_PACKAGES.md for re-implementation guide */
                 /* [/AI] */
             },
