@@ -1,0 +1,220 @@
+.te-panel {
+    margin-top: 2.4rem;
+    padding: 2rem;
+    border: 1px solid var(--general-section-3, #e5e7eb);
+    border-radius: 0.8rem;
+    background: var(--general-main-1, #fff);
+    color: var(--text-general, #111827);
+
+    &__header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.4rem;
+
+        h2 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+    }
+
+    &__sub {
+        margin: 0 0 1.6rem;
+        opacity: 0.75;
+        font-size: 1.3rem;
+    }
+
+    &__message {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.2rem;
+        margin-bottom: 1.6rem;
+        border-radius: 0.6rem;
+        background: var(--general-section-2, #f3f4f6);
+        font-size: 1.3rem;
+
+        button {
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font-size: 1.4rem;
+        }
+    }
+
+    &__section-title {
+        margin: 2rem 0 1rem;
+        font-size: 1.5rem;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+        gap: 1.2rem;
+    }
+
+    &__card {
+        border: 1px solid var(--general-section-3, #e5e7eb);
+        border-radius: 0.8rem;
+        padding: 1.2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+
+        h3 {
+            margin: 0;
+            font-size: 1.4rem;
+        }
+
+        p {
+            margin: 0;
+            font-size: 1.2rem;
+            opacity: 0.8;
+            flex: 1;
+        }
+    }
+
+    &__glyph {
+        font-size: 2rem;
+        line-height: 1;
+    }
+
+    &__epithet {
+        font-style: italic;
+        opacity: 0.65;
+        font-size: 1.1rem;
+    }
+
+    &__meta {
+        font-size: 1.1rem;
+        opacity: 0.75;
+    }
+
+    &__badge {
+        font-size: 1rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        background: var(--general-section-2, #f3f4f6);
+        width: fit-content;
+    }
+
+    &__form {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+        gap: 1rem;
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            font-size: 1.2rem;
+        }
+
+        input,
+        select {
+            padding: 0.8rem;
+            border: 1px solid var(--general-section-3, #e5e7eb);
+            border-radius: 0.6rem;
+            font-size: 1.3rem;
+            background: var(--general-main-1, #fff);
+            color: inherit;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        margin-top: 1.2rem;
+    }
+
+    button.te-btn {
+        padding: 0.8rem 1.4rem;
+        border-radius: 0.6rem;
+        border: 1px solid var(--general-section-3, #e5e7eb);
+        background: var(--general-section-2, #f3f4f6);
+        color: inherit;
+        cursor: pointer;
+        font-size: 1.3rem;
+
+        &--primary {
+            background: var(--brand-red, #d32f2f);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        &:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.2rem;
+        border: 1px solid var(--general-section-3, #e5e7eb);
+        border-radius: 0.8rem;
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+        background: transparent;
+        color: inherit;
+        font-size: 1.3rem;
+
+        &--selected {
+            border-color: var(--brand-red, #d32f2f);
+        }
+    }
+
+    &__checks {
+        margin-top: 1.6rem;
+        border: 1px solid var(--general-section-3, #e5e7eb);
+        border-radius: 0.8rem;
+        padding: 1.2rem;
+
+        h3 {
+            margin: 0 0 0.8rem;
+            font-size: 1.4rem;
+        }
+
+        ul {
+            margin: 0;
+            padding-left: 1.8rem;
+            font-size: 1.2rem;
+        }
+
+        li {
+            margin-bottom: 0.4rem;
+        }
+    }
+
+    &__issue {
+        &--err {
+            color: #b91c1c;
+        }
+        &--warn {
+            color: #b45309;
+        }
+        &--info {
+            color: inherit;
+            opacity: 0.85;
+        }
+    }
+
+    &__vars {
+        margin-top: 0.8rem;
+        font-size: 1.2rem;
+        opacity: 0.85;
+    }
+}

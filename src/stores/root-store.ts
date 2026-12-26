@@ -18,6 +18,7 @@ import ToolbarStore from './toolbar-store';
 import ToolboxStore from './toolbox-store';
 import TransactionsStore from './transactions-store';
 import UiStore from './ui-store';
+import { TickExtinctionLibraryStore } from '@/features/tick-extinction/library-store';
 
 // TODO: need to write types for the individual classes and convert them to ts
 export default class RootStore {
@@ -35,6 +36,7 @@ export default class RootStore {
     public toolbar: ToolbarStore;
     public toolbox: ToolboxStore;
     public quick_strategy: QuickStrategyStore;
+    public tick_extinction: TickExtinctionLibraryStore;
 
     public dashboard: DashboardStore;
 

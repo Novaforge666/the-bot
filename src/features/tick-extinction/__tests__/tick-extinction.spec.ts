@@ -1,0 +1,267 @@
+import { analyzeStrategyXml, normalizeXmlForDedup } from '../xml-analyzer';
+import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from '../gallery-templates';
+import { buildDigitBot, parseDigitBotBuildParams, DIGIT_BUILDER_DEFAULTS } from '../digit-builder';
+import { TickExtinctionLibraryStore, cleanLibraryBotName } from '../library-store';
+import type RootStore from '@/stores/root-store';
+
+const makeRootStoreMock = () => {
+    const rootStore = {
+        dashboard: {
+            strategy_save_type: 'local',
+            setActiveTab: jest.fn(),
+        },
+        run_panel: {
+            is_running: false,
+            is_contract_buying_in_progress: false,
+            onRunButtonClick: jest.fn().mockResolvedValue(undefined),
+        },
+        load_modal: {
+            loadStrategyToBuilder: jest.fn().mockResolvedValue(undefined),
+        },
+        blockly_store: {},
+    };
+    return rootStore as unknown as RootStore & typeof rootStore;
+};
+
+describe('xml-analyzer', () => {
+    it('parses the bundled Pythia sample', () => {
+        const analysis = analyzeStrategyXml(PYTHIA_SAMPLE_XML);
+
+        expect(analysis.valid).toBe(true);
+        expect(analysis.hasErrors).toBe(false);
+        expect(analysis.symbol).toBe('1HZ100V');
+        expect(analysis.contract).toBe('DIGITOVER');
+        expect(analysis.purchaseContract).toBe('DIGITOVER');
+        expect(analysis.barrier).toBe(3);
+        expect(analysis.finalBarrier).toBe(3);
+        expect(analysis.duration).toBe(1);
+        expect(analysis.durationUnit).toBe('t');
+        expect(analysis.vars).toMatchObject({ Stake: 1, LowStreak: 0, TakeProfit: 5, StopLoss: 10 });
+        expect(analysis.hasPurchase).toBe(true);
+        expect(analysis.outline).toContain('trade_definition');
+        expect(analysis.blockCount).toBeGreaterThan(10);
+    });
+
+    it('parses every gallery template into the current app schema', () => {
+        FREE_BOT_TEMPLATES.forEach(template => {
+            const analysis = analyzeStrategyXml(getFreeBotTemplate(template.kind).xml);
+            expect(analysis.valid).toBe(true);
+            expect(analysis.hasErrors).toBe(false);
+            expect(analysis.symbol).toBe(template.symbol);
+            expect(analysis.contract).toBe(template.contract);
+            expect(analysis.hasTradeDefinition).toBe(true);
+            expect(analysis.hasBeforePurchase).toBe(true);
+            expect(analysis.hasPurchase).toBe(true);
+        });
+    });
+
+    it('normalizes RISE/FALL contracts to CALL/PUT', () => {
+        const xml = getFreeBotTemplate('risefall').xml.replace('>CALL<', '>RISE<');
+        const analysis = analyzeStrategyXml(xml);
+        expect(analysis.contract).toBe('CALL');
+    });
+
+    it('rejects empty, non-bot, and structureless XML', () => {
+        expect(analyzeStrategyXml('').valid).toBe(false);
+        expect(analyzeStrategyXml('<foo><block type="controls_if"/></foo>').valid).toBe(false);
+        expect(
+            analyzeStrategyXml(
+                '<xml xmlns="http://www.w3.org/1999/xhtml"><block type="controls_if"></block></xml>'
+            ).valid
+        ).toBe(false);
+        expect(analyzeStrategyXml('<xml xmlns="http://www.w3.org/1999/xhtml"></xml>').valid).toBe(false);
+    });
+
+    it('flags a missing symbol as an error', () => {
+        const xml = PYTHIA_SAMPLE_XML.replace('>1HZ100V<', '><');
+        const analysis = analyzeStrategyXml(xml);
+        expect(analysis.valid).toBe(true);
+        expect(analysis.hasErrors).toBe(true);
+        expect(analysis.issues.some(issue => issue.level === 'err')).toBe(true);
+    });
+
+    it('warns when the purchase block has no contract selected (blank bot)', () => {
+        const analysis = analyzeStrategyXml(getFreeBotTemplate('blank').xml);
+        expect(analysis.issues.some(issue => issue.level === 'warn' && issue.text.includes('no contract selected'))).toBe(
+            true
+        );
+    });
+
+    it('normalizes whitespace for dedupe comparison', () => {
+        expect(normalizeXmlForDedup('<a>  <b x="1" /> </a>')).toBe(normalizeXmlForDedup('<a><b x="1" /></a>'));
+    });
+});
+
+describe('digit-builder', () => {
+    it('round-trips build params through the generated XML', () => {
+        const { name, xml } = buildDigitBot({
+            ...DIGIT_BUILDER_DEFAULTS,
+            name: 'Even Bot!!.xml',
+            symbol: 'R_75',
+            contract: 'DIGITEVEN',
+            tradeType: 'evenodd',
+            stake: 2.5,
+            takeProfit: 7,
+            stopLoss: 12,
+            operation: 'GTE',
+            digit: 7,
+            streak: 5,
+            duration: 2,
+            prediction: 8,
+        });
+
+        expect(name).toBe('Even Bot');
+        const parsed = parseDigitBotBuildParams(xml);
+        expect(parsed.symbol).toBe('R_75');
+        expect(parsed.contract).toBe('DIGITEVEN');
+        expect(parsed.stake).toBe(2.5);
+        expect(parsed.takeProfit).toBe(7);
+        expect(parsed.stopLoss).toBe(12);
+        expect(parsed.operation).toBe('GTE');
+        expect(parsed.digit).toBe(7);
+        expect(parsed.streak).toBe(5);
+        expect(parsed.duration).toBe(2);
+        expect(parsed.prediction).toBe(8);
+
+        const analysis = analyzeStrategyXml(xml);
+        expect(analysis.contract).toBe('DIGITEVEN');
+        expect(analysis.purchaseContract).toBe('DIGITEVEN');
+        expect(analysis.barrier).toBe(8);
+        expect(analysis.vars).toMatchObject({ Stake: 2.5, TakeProfit: 7, StopLoss: 12 });
+    });
+
+    it('clamps out-of-range values the way the DBots builder did', () => {
+        const { xml } = buildDigitBot({
+            ...DIGIT_BUILDER_DEFAULTS,
+            stake: 0.1,
+            digit: 99,
+            streak: 0,
+            duration: 99,
+            prediction: -4,
+        });
+        const parsed = parseDigitBotBuildParams(xml);
+        expect(parsed.stake).toBe(0.35);
+        expect(parsed.digit).toBe(9);
+        expect(parsed.streak).toBe(1);
+        expect(parsed.duration).toBe(10);
+        expect(parsed.prediction).toBe(0);
+    });
+
+    it('falls back to defaults for unreadable XML', () => {
+        expect(parseDigitBotBuildParams('not xml').symbol).toBe(DIGIT_BUILDER_DEFAULTS.symbol);
+        expect(parseDigitBotBuildParams('').stake).toBe(DIGIT_BUILDER_DEFAULTS.stake);
+    });
+});
+
+describe('cleanLibraryBotName', () => {
+    it('strips paths, extensions, and unsafe characters', () => {
+        expect(cleanLibraryBotName('C:\\bots\\My Bot!.xml')).toBe('My Bot');
+        expect(cleanLibraryBotName('  ')).toBe('Untitled Bot');
+    });
+});
+
+describe('TickExtinctionLibraryStore', () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+    });
+
+    it('seeds the bundled sample exactly once', () => {
+        const store = new TickExtinctionLibraryStore(makeRootStoreMock());
+        expect(store.seedIfEmpty(PYTHIA_SAMPLE_XML)).toBe(true);
+        expect(store.seedIfEmpty(PYTHIA_SAMPLE_XML)).toBe(false);
+        expect(store.bots).toHaveLength(1);
+        expect(store.bots[0].galleryKind).toBe('sample');
+    });
+
+    it('dedupes identical XML and reuses gallery kinds', () => {
+        const store = new TickExtinctionLibraryStore(makeRootStoreMock());
+        const first = store.addTemplateXml(getFreeBotTemplate('risefall').xml, 'rise_fall_bot.xml', 'risefall');
+        const second = store.addTemplateXml(getFreeBotTemplate('risefall').xml, 'rise_fall_bot.xml', 'risefall');
+        expect(second?.id).toBe(first?.id);
+        expect(store.bots).toHaveLength(1);
+
+        const dup = store.addXml(getFreeBotTemplate('risefall').xml, 'another name.xml', 'import');
+        expect(dup?.id).toBe(first?.id);
+        expect(store.bots).toHaveLength(1);
+    });
+
+    it('persists bots and reloads them in a new store instance', () => {
+        const store = new TickExtinctionLibraryStore(makeRootStoreMock());
+        store.addXml(PYTHIA_SAMPLE_XML, 'persisted_bot.xml', 'builder');
+
+        const reopened = new TickExtinctionLibraryStore(makeRootStoreMock());
+        expect(reopened.bots).toHaveLength(1);
+        expect(reopened.bots[0].name).toBe('persisted_bot');
+    });
+
+    it('refuses library changes while a bot is running', () => {
+        const rootStore = makeRootStoreMock();
+        (rootStore.run_panel as { is_running: boolean }).is_running = true;
+        const store = new TickExtinctionLibraryStore(rootStore);
+
+        expect(store.addXml(PYTHIA_SAMPLE_XML, 'x.xml', 'builder')).toBeNull();
+        expect(store.lastMessage).toContain('Stop the running bot');
+    });
+
+    it('imports XML files and rejects non-XML files', async () => {
+        const store = new TickExtinctionLibraryStore(makeRootStoreMock());
+
+        const xmlFile = new File([PYTHIA_SAMPLE_XML], 'imported_bot.xml', { type: 'application/xml' });
+        const added = await store.importFile(xmlFile);
+        expect(added?.name).toBe('imported_bot');
+
+        const textFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+        expect(await store.importFile(textFile)).toBeNull();
+        expect(store.lastMessage).toContain("doesn't look like an XML");
+    });
+
+    it('opens a bot by passing a strategy object to load_modal and switching tabs', async () => {
+        const rootStore = makeRootStoreMock();
+        const store = new TickExtinctionLibraryStore(rootStore);
+        const bot = store.addXml(PYTHIA_SAMPLE_XML, 'open_me.xml', 'builder');
+        expect(bot).not.toBeNull();
+
+        await store.openBot(bot!.id);
+        expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
+            expect.objectContaining({ id: bot!.id, name: 'open_me', xml: PYTHIA_SAMPLE_XML })
+        );
+        expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(1);
+    });
+
+    it('starts a valid bot through the real run path', async () => {
+        const rootStore = makeRootStoreMock();
+        const store = new TickExtinctionLibraryStore(rootStore);
+        const bot = store.addXml(PYTHIA_SAMPLE_XML, 'starter.xml', 'builder');
+        expect(bot).not.toBeNull();
+        expect(store.canStartSelected).toBe(true);
+
+        expect(await store.startBot(bot!.id)).toBe(true);
+        expect(rootStore.run_panel.onRunButtonClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses to start a bot whose checks have errors', async () => {
+        const rootStore = makeRootStoreMock();
+        const store = new TickExtinctionLibraryStore(rootStore);
+        const broken = PYTHIA_SAMPLE_XML.replace('>1HZ100V<', '><');
+        const bot = store.addXml(broken, 'broken.xml', 'import');
+        expect(bot).not.toBeNull();
+        expect(store.canStartSelected).toBe(false);
+
+        expect(await store.startBot(bot!.id)).toBe(false);
+        expect(rootStore.load_modal.loadStrategyToBuilder).not.toHaveBeenCalled();
+        expect(rootStore.run_panel.onRunButtonClick).not.toHaveBeenCalled();
+    });
+
+    it('removing the selected bot selects the next one', () => {
+        const store = new TickExtinctionLibraryStore(makeRootStoreMock());
+        const first = store.addXml(PYTHIA_SAMPLE_XML, 'first.xml', 'builder');
+        const second = store.addXml(getFreeBotTemplate('direct').xml, 'second.xml', 'gallery', 'direct');
+        expect(first).not.toBeNull();
+        expect(second).not.toBeNull();
+        expect(store.selectedId).toBe(second!.id);
+
+        store.remove(second!.id);
+        expect(store.bots).toHaveLength(1);
+        expect(store.selectedId).toBe(first!.id);
+    });
+});
