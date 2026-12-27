@@ -19,7 +19,7 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 | `addTemplate()` — reuses existing gallery record, never duplicates | `addTemplateXml()` keyed by `galleryKind` | `library-store.ts` |
 | `parse()` — symbol/contract/purchase/barrier/duration/vars/issues; barrier default 3 for digit contracts; missing market/contract errors; no-purchase warning; restart-on-error info | `analyzeStrategyXml()` producing `StrategyAnalysis` (valid, hasErrors, vars, outline, blockTypes) | `xml-analyzer.ts` |
 | Checks UI — up to 6 issues; Start disabled on errors | Checks panel in `TickExtinctionPanel`; `canStartSelected` gates Start; `startBot` re-checks and refuses | `library-store.ts`, `tick-extinction-panel.tsx` |
-| Build Bot wizard (`initBuilder(dbotsBuild)`) — market fields, tradetype derived from contract, TYPE_LIST/PURCHASE_LIST, candle, restart-on-error, init Stake/TP/SL, comparison OP + digit 0–9, streak 1–20, duration 1–10, prediction 0–9, name sanitized (40 chars) | Digit wizard form; contract→tradetype mapping; same clamps; builds on the Pythia template by block id | `digit-builder.ts`, panel form |
+| Build Bot wizard (`initBuilder(dbotsBuild)`) — market fields, tradetype derived from contract, TYPE_LIST/PURCHASE_LIST, candle, restart-on-error, init Stake/TP/SL, comparison OP + digit 0–9, streak 1–20, duration 1–10, prediction 0–9, name sanitized (40 chars) | Builder engine retained (`digit-builder.ts`, tested); its form UI was removed from the Free Bots panel at user request — gallery templates + Bot Builder are the creation paths now | `digit-builder.ts` |
 | Start = load + run | `startBot()` loads via `load_modal.loadStrategyToBuilder` (strategy-object form), switches to Bot Builder tab, then calls the real `run_panel.onRunButtonClick()` | `library-store.ts` |
 
 Pythia is also shipped as a standalone importable file (`bots/over3_1tick_bot.xml`,
@@ -27,9 +27,9 @@ byte-identical to the in-app template — a test guards the drift) and has a
 one-click **Create bot** button that adds it to the library and opens it in
 Bot Builder.
 
-UI placement: the gallery, builder, library, and checks live in the **Free Bots**
-tab next to Bot Builder (`#free_bots`); the Dashboard Bot Gallery / Digit
-Builder cards jump straight to that tab and section.
+UI placement: the gallery, library, and checks live in the **Free Bots**
+tab next to Bot Builder (`#free_bots`); the Dashboard Bot Gallery card jumps
+straight to that tab and section.
 
 Deliberately **not** changed in Phase 1: the money path (`run-panel-store`,
 trade engine, interpreter), saved-workspace storage (`saveWorkspaceToRecent`,

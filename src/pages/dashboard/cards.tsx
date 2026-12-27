@@ -115,19 +115,6 @@ const Cards = observer(({ is_mobile, has_dashboard_strategies }: TCardProps) => 
                 /* [/AI] */
             },
         },
-        {
-            id: 'digit-builder',
-            icon: <DerivLightQuickStrategyIcon height='48px' width='48px' />,
-            content: <Localize i18n_default_text='Digit Builder' />,
-            callback: () => {
-                setActiveTab(DBOT_TABS.FREE_BOTS);
-                window.setTimeout(() => {
-                    document.getElementById('te-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 100);
-                /* [AI] - Analytics event tracking removed - see migrate-docs/MONITORING_PACKAGES.md for re-implementation guide */
-                /* [/AI] */
-            },
-        },
     ]
         // Hide the Google Drive tile when the feature isn't configured (no GD_* env vars).
         .filter(action => action.id !== 'google-drive' || is_google_drive_configured);

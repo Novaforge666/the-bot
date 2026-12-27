@@ -1,28 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/hooks/useStore';
 import { CONTRACT_LABELS, analyzeStrategyXml } from './xml-analyzer';
 import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from './gallery-templates';
-import {
-    DIGIT_BUILDER_DEFAULTS,
-    buildDigitBot,
-    parseDigitBotBuildParams,
-    type DigitBotBuildParams,
-} from './digit-builder';
 import './tick-extinction.scss';
-
-const CONTRACT_TRADE_TYPES: Record<string, { category: string; tradeType: string }> = {
-    DIGITOVER: { category: 'digits', tradeType: 'overunder' },
-    DIGITUNDER: { category: 'digits', tradeType: 'overunder' },
-    DIGITEVEN: { category: 'digits', tradeType: 'evenodd' },
-    DIGITODD: { category: 'digits', tradeType: 'evenodd' },
-    DIGITMATCH: { category: 'digits', tradeType: 'matchesdiffers' },
-    DIGITDIFF: { category: 'digits', tradeType: 'matchesdiffers' },
-    CALL: { category: 'callput', tradeType: 'callput' },
-    PUT: { category: 'callput', tradeType: 'callput' },
-};
-
-const SYMBOL_SUGGESTIONS = ['1HZ100V', 'R_10', 'R_25', 'R_50', 'R_75', 'R_100', 'BOOM300', 'CRASH300', 'JD10', 'JD25'];
 
 const scrollToId = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -40,7 +21,6 @@ const downloadXml = (name: string, xml: string) => {
 
 const TickExtinctionPanel = observer(() => {
     const { tick_extinction } = useStore();
-    const [form, setForm] = useState<DigitBotBuildParams>({ ...DIGIT_BUILDER_DEFAULTS });
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -57,22 +37,6 @@ const TickExtinctionPanel = observer(() => {
 
     const { bots, selectedBot, selectedReport, canStartSelected, builderRunning, lastMessage } = tick_extinction;
 
-    const setField = <K extends keyof DigitBotBuildParams>(key: K, value: DigitBotBuildParams[K]) => {
-        setForm(prev => ({ ...prev, [key]: value }));
-    };
-
-    const handleContractChange = (contract: string) => {
-        const mapped = CONTRACT_TRADE_TYPES[contract] || { category: form.tradeTypeCategory, tradeType: form.tradeType };
-        setForm(prev => ({
-            ...prev,
-            contract,
-            tradeTypeCategory: mapped.category,
-            tradeType: mapped.tradeType,
-            market: prev.market || 'synthetic_index',
-            submarket: prev.submarket || 'random_index',
-        }));
-    };
-
     const handleAddTemplate = (kind: (typeof FREE_BOT_TEMPLATES)[number]['kind']) => {
         const template = getFreeBotTemplate(kind);
         tick_extinction.addTemplateXml(template.xml, template.fileName, kind);
@@ -86,21 +50,6 @@ const TickExtinctionPanel = observer(() => {
         if (bot) {
             await tick_extinction.openBot(bot.id);
         }
-    };
-
-    const handleBuild = () => {
-        const mapped = CONTRACT_TRADE_TYPES[form.contract];
-        const { name, xml } = buildDigitBot({
-            ...form,
-            tradeTypeCategory: mapped?.category || form.tradeTypeCategory,
-            tradeType: mapped?.tradeType || form.tradeType,
-        });
-        tick_extinction.addXml(xml, name, 'builder');
-        scrollToId('te-library');
-    };
-
-    const handleLoadFormFromSelected = () => {
-        setForm(parseDigitBotBuildParams(selectedBot?.xml || PYTHIA_SAMPLE_XML));
     };
 
     const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,7 +69,7 @@ const TickExtinctionPanel = observer(() => {
                 <span className='te-panel__badge'>{bots.length} bot(s) in library</span>
             </div>
             <p className='te-panel__sub'>
-                Start from a ready-made bot, build a digit bot with the wizard, or import your own XML strategy. Bots
+                Start from a ready-made bot or import your own XML strategy. Bots
                 you add here open in Bot Builder with the same runner as your saved workspaces.
             </p>
 
@@ -183,137 +132,6 @@ const TickExtinctionPanel = observer(() => {
                         </div>
                     </article>
                 ))}
-            </div>
-
-            <h3 className='te-panel__section-title' id='te-builder'>
-                Build Bot — digit strategy wizard
-            </h3>
-            <div className='te-panel__form'>
-                <label>
-                    Bot name
-                    <input value={form.name} onChange={e => setField('name', e.target.value)} />
-                </label>
-                <label>
-                    Symbol
-                    <input
-                        value={form.symbol}
-                        list='te-symbol-suggestions'
-                        onChange={e => setField('symbol', e.target.value)}
-                    />
-                    <datalist id='te-symbol-suggestions'>
-                        {SYMBOL_SUGGESTIONS.map(symbol => (
-                            <option key={symbol} value={symbol} />
-                        ))}
-                    </datalist>
-                </label>
-                <label>
-                    Contract
-                    <select value={form.contract} onChange={e => handleContractChange(e.target.value)}>
-                        {Object.keys(CONTRACT_TRADE_TYPES).map(contract => (
-                            <option key={contract} value={contract}>
-                                {CONTRACT_LABELS[contract] || contract}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label>
-                    Entry condition
-                    <select value={form.operation} onChange={e => setField('operation', e.target.value)}>
-                        <option value='LTE'>Last digit ≤ digit</option>
-                        <option value='LT'>Last digit &lt; digit</option>
-                        <option value='GTE'>Last digit ≥ digit</option>
-                        <option value='GT'>Last digit &gt; digit</option>
-                        <option value='EQ'>Last digit = digit</option>
-                    </select>
-                </label>
-                <label>
-                    Digit (0–9)
-                    <input
-                        type='number'
-                        min={0}
-                        max={9}
-                        value={form.digit}
-                        onChange={e => setField('digit', Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Streak needed (1–20)
-                    <input
-                        type='number'
-                        min={1}
-                        max={20}
-                        value={form.streak}
-                        onChange={e => setField('streak', Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Stake (USD)
-                    <input
-                        type='number'
-                        min={0.35}
-                        step='0.01'
-                        value={form.stake}
-                        onChange={e => setField('stake', Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Take profit (USD)
-                    <input
-                        type='number'
-                        min={0}
-                        step='0.01'
-                        value={form.takeProfit}
-                        onChange={e => setField('takeProfit', Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Stop loss (USD)
-                    <input
-                        type='number'
-                        min={0}
-                        step='0.01'
-                        value={form.stopLoss}
-                        onChange={e => setField('stopLoss', Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Duration (ticks)
-                    <input
-                        type='number'
-                        min={1}
-                        max={10}
-                        value={form.duration}
-                        onChange={e => setField('duration', Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Prediction / barrier (0–9)
-                    <input
-                        type='number'
-                        min={0}
-                        max={9}
-                        value={form.prediction ?? ''}
-                        onChange={e => setField('prediction', e.target.value === '' ? null : Number(e.target.value))}
-                    />
-                </label>
-                <label>
-                    Restart on error
-                    <select
-                        value={form.restartOnError ? 'TRUE' : 'FALSE'}
-                        onChange={e => setField('restartOnError', e.target.value === 'TRUE')}
-                    >
-                        <option value='TRUE'>On</option>
-                        <option value='FALSE'>Off</option>
-                    </select>
-                </label>
-            </div>
-            <div className='te-panel__actions'>
-                <button type='button' className='te-btn te-btn--primary' disabled={builderRunning} onClick={handleBuild}>
-                    Build &amp; add to library
-                </button>
-                <button type='button' className='te-btn' onClick={handleLoadFormFromSelected}>
-                    Load values from selected bot
-                </button>
             </div>
 
             <h3 className='te-panel__section-title' id='te-library'>
