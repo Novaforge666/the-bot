@@ -11,6 +11,7 @@ export interface DigitBotBuildParams {
     candleInterval: string;
     restartOnError: boolean;
     stake: number;
+    multiplier: number;
     takeProfit: number;
     stopLoss: number;
     operation: string;
@@ -31,6 +32,7 @@ export const DIGIT_BUILDER_DEFAULTS: DigitBotBuildParams = {
     candleInterval: '60',
     restartOnError: true,
     stake: 1,
+    multiplier: 2,
     takeProfit: 5,
     stopLoss: 10,
     operation: 'LTE',
@@ -120,6 +122,12 @@ export function parseDigitBotBuildParams(xml: string): DigitBotBuildParams {
         candleInterval: directFieldValue(block('b_candle'), 'CANDLEINTERVAL_LIST') || defaults.candleInterval,
         restartOnError: (directFieldValue(block('b_restart_err'), 'RESTARTONERROR') || 'TRUE').toUpperCase() === 'TRUE',
         stake: valueNumber(block('b_init_stake'), 'VALUE') ?? defaults.stake,
+        multiplier: clampNumber(
+            valueNumber(block('b_init_multiplier'), 'VALUE') ?? defaults.multiplier,
+            1.05,
+            10,
+            defaults.multiplier
+        ),
         takeProfit: valueNumber(block('b_init_tp'), 'VALUE') ?? defaults.takeProfit,
         stopLoss: valueNumber(block('b_init_sl'), 'VALUE') ?? defaults.stopLoss,
         operation: directFieldValue(block('b_cmp_low'), 'OP') || defaults.operation,
@@ -144,10 +152,14 @@ export function buildDigitBot(params: DigitBotBuildParams): { name: string; xml:
     setDirectField(block('b_candle'), 'CANDLEINTERVAL_LIST', params.candleInterval);
     setDirectField(block('b_restart_err'), 'RESTARTONERROR', params.restartOnError ? 'TRUE' : 'FALSE');
 
+    const baseStake = String(clampNumber(Number(params.stake), 0.35, Number.MAX_SAFE_INTEGER, 1));
+    setValueNumber(block('b_init_stake'), 'VALUE', baseStake);
+    // Martingale resets to BaseStake after a win; keep it equal to the base stake.
+    setValueNumber(block('b_init_base'), 'VALUE', baseStake);
     setValueNumber(
-        block('b_init_stake'),
+        block('b_init_multiplier'),
         'VALUE',
-        String(clampNumber(Number(params.stake), 0.35, Number.MAX_SAFE_INTEGER, 1))
+        String(clampNumber(Number(params.multiplier), 1.05, 10, 2))
     );
     setValueNumber(
         block('b_init_tp'),

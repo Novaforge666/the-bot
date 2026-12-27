@@ -52,8 +52,11 @@ metadata retained): Janus counts low-side digits 0–5 twice then Digit Over 5;
 Hecate counts even digits twice then Digit Even; Orpheus buys Digit Differs 7
 right after a 7 prints; Narcissus counts consecutive 5s twice then Digit
 Matches 5. Every gallery bot (Pythia included, and the digit-builder engine
-via its Pythia clone) runs a flat $1 stake bounded by the overall +$5 / −$10
-TP/SL guard — martingale was tried and removed at user direction. Filenames
+via its Pythia clone) runs martingale staking configured in the
+Run-once-at-start block: `Stake`/`BaseStake` ($1 defaults) and a `Multiplier`
+variable (default 2, editable to any value) that the stake is multiplied by
+after a loss, resetting to `BaseStake` after a win, bounded by the overall
++$5 / −$10 TP/SL guard. Filenames
 already match DBots (`digit_over5_bot.xml`, `digit_even_bot.xml`,
 `digit_differs7_bot.xml`, `digit_matches5_bot.xml`). Gallery cards load
 straight into Bot Builder (`loadTemplateToBuilder`); the library is only for

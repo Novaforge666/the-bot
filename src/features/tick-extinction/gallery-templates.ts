@@ -33,12 +33,15 @@ const replaceAllText = (text: string, search: string, replacement: string) => te
 
 const RAW_PYTHIA_SAMPLE_XML = `
 <xml xmlns="http://www.w3.org/1999/xhtml" is_dbot="true" collection="false">
-  <!-- Pythia (standalone): Volatility 100 (1s) Digit Over 3, 1 tick. Analysis: counts consecutive LOW-side last digits 0-3 (<= barrier 3); at 3 in a row it buys Digit Over 3, which wins when the next last digit is 4-9. Flat $1 stake; overall +$5 TP / -$10 SL stops the bot. -->
+  <!-- Pythia (standalone): Volatility 100 (1s) Digit Over 3, 1 tick. Analysis: counts consecutive LOW-side last digits 0-3 (<= barrier 3); at 3 in a row it buys Digit Over 3, which wins when the next last digit is 4-9. Martingale staking, set in Run-once-at-start: Stake $1 base, Multiplier 2 (edit to any value) - stake xMultiplier after a loss, reset to BaseStake after a win; overall +$5 TP / -$10 SL stops the bot. -->
   <variables>
     <variable id="v_stake">Stake</variable>
     <variable id="v_streak">LowStreak</variable>
     <variable id="v_tp">TakeProfit</variable>
     <variable id="v_sl">StopLoss</variable>
+    <variable id="v_base">BaseStake</variable>
+    <variable id="v_multiplier">Multiplier</variable>
+    <variable id="v_prevtotal">PrevTotal</variable>
   </variables>
   <block type="trade_definition" id="b_trade_def" deletable="false" x="0" y="0">
     <statement name="TRADE_OPTIONS">
@@ -97,7 +100,7 @@ const RAW_PYTHIA_SAMPLE_XML = `
                     <field name="VAR" id="v_sl">StopLoss</field>
                     <value name="VALUE">
                       <block type="math_number"><field name="NUM">10</field></block>
-                    </value>
+                    </value><next><block type="variables_set" id="b_init_base"><field name="VAR" id="v_base">BaseStake</field><value name="VALUE"><block type="math_number"><field name="NUM">1</field></block></value><next><block type="variables_set" id="b_init_multiplier"><field name="VAR" id="v_multiplier">Multiplier</field><value name="VALUE"><block type="math_number"><field name="NUM">2</field></block></value><next><block type="variables_set" id="b_init_prevtotal"><field name="VAR" id="v_prevtotal">PrevTotal</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value></block></next></block></next></block></next>
                   </block>
                 </next>
               </block>
@@ -127,7 +130,7 @@ const RAW_PYTHIA_SAMPLE_XML = `
   </block>
   <block type="before_purchase" id="b_before" deletable="false" x="0" y="700">
     <statement name="BEFORE_PURCHASE_STACK">
-      <block type="controls_if" id="b_if_low">
+      <block type="variables_set" id="b_snapshot_total"><field name="VAR" id="v_prevtotal">PrevTotal</field><value name="VALUE"><block type="total_profit"></block></value><next><block type="controls_if" id="b_if_low">
         <mutation else="1"></mutation>
         <value name="IF0">
           <block type="logic_compare" id="b_cmp_low">
@@ -179,7 +182,7 @@ const RAW_PYTHIA_SAMPLE_XML = `
           </block>
         </next>
       </block>
-    </statement>
+    </next></block></statement>
   </block>
   <block type="during_purchase" id="b_during" deletable="false" x="720" y="0">
     <statement name="DURING_PURCHASE_STACK">
@@ -192,7 +195,7 @@ const RAW_PYTHIA_SAMPLE_XML = `
   </block>
   <block type="after_purchase" id="b_after" deletable="false" x="0" y="1350">
     <statement name="AFTERPURCHASE_STACK">
-      <block type="variables_set" id="b_after_reset"><field name="VAR" id="v_streak">LowStreak</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value><next><block type="controls_if" id="b_if_limits">
+      <block type="variables_set" id="b_after_reset"><field name="VAR" id="v_streak">LowStreak</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value><next><block type="controls_if" id="b_martingale"><mutation else="1"></mutation><value name="IF0"><block type="logic_compare" id="b_mart_cmp"><field name="OP">LT</field><value name="A"><block type="total_profit"></block></value><value name="B"><block type="variables_get"><field name="VAR" id="v_prevtotal">PrevTotal</field></block></value></block></value><statement name="DO0"><block type="variables_set" id="b_mart_double"><field name="VAR" id="v_stake">Stake</field><value name="VALUE"><block type="math_arithmetic"><field name="OP">MULTIPLY</field><value name="A"><block type="variables_get"><field name="VAR" id="v_stake">Stake</field></block></value><value name="B"><block type="variables_get"><field name="VAR" id="v_multiplier">Multiplier</field></block></value></block></value></block></statement><statement name="ELSE"><block type="variables_set" id="b_mart_reset"><field name="VAR" id="v_stake">Stake</field><value name="VALUE"><block type="variables_get"><field name="VAR" id="v_base">BaseStake</field></block></value></block></statement><next><block type="controls_if" id="b_if_limits">
             <value name="IF0">
               <block type="logic_operation" id="b_and">
                 <field name="OP">AND</field>
@@ -232,7 +235,7 @@ const RAW_PYTHIA_SAMPLE_XML = `
             <statement name="DO0">
               <block type="trade_again" id="b_trade_again"></block>
             </statement>
-          </block></next></block>
+          </block></next></block></next></block>
     </statement>
   </block>
 </xml>`;
@@ -251,7 +254,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Pythia',
         epithet: 'Oracle of the Low Digits',
         description:
-            'Analysis: counts consecutive low-side last digits (0–3) on Volatility 100 (1s); at 3 in a row it buys Digit Over 3 — wins when the next digit lands in 4–9. Flat $1 stake; stops at +$5 / −$10 overall.',
+            'Analysis: counts consecutive low-side last digits (0–3) on Volatility 100 (1s); at 3 in a row it buys Digit Over 3 — wins when the next digit lands in 4–9. Martingale staking: stake ×Multiplier after a loss (set Multiplier in Run-once-at-start to any value), resets to BaseStake after a win; stops at +$5 / −$10 overall.',
         fileName: 'over3_1tick_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER',
@@ -267,7 +270,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Janus',
         epithet: 'The Two-Faced Gate',
         description:
-            'Analysis: counts consecutive low-side last digits (0–5) on Volatility 50; at 2 in a row it buys Digit Over 5 — wins when the next digit lands in 6–9. Flat $1 stake; stops at +$5 / −$10 overall.',
+            'Analysis: counts consecutive low-side last digits (0–5) on Volatility 50; at 2 in a row it buys Digit Over 5 — wins when the next digit lands in 6–9. Martingale staking: stake ×Multiplier after a loss (set Multiplier in Run-once-at-start to any value), resets to BaseStake after a win; stops at +$5 / −$10 overall.',
         fileName: 'digit_over5_bot.xml',
         symbol: 'R_50',
         contract: 'DIGITOVER',
@@ -284,7 +287,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Hecate',
         epithet: 'Keeper of the Crossroads',
         description:
-            'Analysis: counts consecutive even last digits (0, 2, 4, 6, 8) on Volatility 75; at 2 in a row it buys Digit Even. Flat $1 stake; stops at +$5 / −$10 overall.',
+            'Analysis: counts consecutive even last digits (0, 2, 4, 6, 8) on Volatility 75; at 2 in a row it buys Digit Even. Martingale staking: stake ×Multiplier after a loss (set Multiplier in Run-once-at-start to any value), resets to BaseStake after a win; stops at +$5 / −$10 overall.',
         fileName: 'digit_even_bot.xml',
         symbol: 'R_75',
         contract: 'DIGITEVEN',
@@ -301,7 +304,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Orpheus',
         epithet: 'The Backward Glance',
         description:
-            'Analysis: watches digit 7 on Volatility 100; when a 7 just printed it buys Digit Differs 7 — wins on any digit except 7. Flat $1 stake; stops at +$5 / −$10 overall.',
+            'Analysis: watches digit 7 on Volatility 100; when a 7 just printed it buys Digit Differs 7 — wins on any digit except 7. Martingale staking: stake ×Multiplier after a loss (set Multiplier in Run-once-at-start to any value), resets to BaseStake after a win; stops at +$5 / −$10 overall.',
         fileName: 'digit_differs7_bot.xml',
         symbol: 'R_100',
         contract: 'DIGITDIFF',
@@ -318,7 +321,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Narcissus',
         epithet: 'The One Who Saw Himself',
         description:
-            'Analysis: counts consecutive 5s on Volatility 100; at 2 in a row it buys Digit Matches 5. Flat $1 stake; stops at +$5 / −$10 overall.',
+            'Analysis: counts consecutive 5s on Volatility 100; at 2 in a row it buys Digit Matches 5. Martingale staking: stake ×Multiplier after a loss (set Multiplier in Run-once-at-start to any value), resets to BaseStake after a win; stops at +$5 / −$10 overall.',
         fileName: 'digit_matches5_bot.xml',
         symbol: 'R_100',
         contract: 'DIGITMATCH',
@@ -335,7 +338,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Icarus',
         epithet: 'The Ascent',
         description:
-            'Analysis: none — buys Rise on Volatility 100 (1s) for 5 ticks on every cycle until stopped. Flat $1 stake; stops at +$5 / −$10 overall.',
+            'Analysis: none — buys Rise on Volatility 100 (1s) for 5 ticks on every cycle until stopped. Martingale staking: stake ×Multiplier after a loss (set Multiplier in Run-once-at-start to any value), resets to BaseStake after a win; stops at +$5 / −$10 overall.',
         fileName: 'rise_fall_bot.xml',
         symbol: '1HZ100V',
         contract: 'CALL',
@@ -351,7 +354,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Chronos',
         epithet: 'The Devourer of Ticks',
         description:
-            'Analysis: none — buys Digit Over 5 on every available tick until stopped. Flat $1 stake, stops at +$5 / −$10 overall; every execution parameter is an editable variable.',
+            'Analysis: none — buys Digit Over 5 on every available tick until stopped. Martingale staking (Multiplier editable in Run-once-at-start), stops at +$5 / −$10 overall; every execution parameter is an editable variable.',
         fileName: 'chronos_direct_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER',
@@ -367,7 +370,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Tabula Rasa',
         epithet: 'The Empty Tablet',
         description:
-            'Trade parameters only, no purchase logic — +$5 / −$10 limits are pre-wired. Add purchase blocks before running this blank bot.',
+            'Trade parameters only, no purchase logic — martingale staking (Multiplier editable in Run-once-at-start) and +$5 / −$10 limits are pre-wired. Add purchase blocks before running this blank bot.',
         fileName: 'new_strategy.xml',
         symbol: 'R_50',
         contract: 'DIGITOVER',
@@ -410,6 +413,9 @@ const buildTemplateHead = (meta: FreeBotTemplateMeta): string => {
     const streakVarName = STREAK_VAR_BY_KIND[meta.kind];
     const variables = [
         '<variable id="v_stake">Stake</variable>',
+        '<variable id="v_base">BaseStake</variable>',
+        '<variable id="v_multiplier">Multiplier</variable>',
+        '<variable id="v_prevtotal">PrevTotal</variable>',
         '<variable id="v_tp">TakeProfit</variable>',
         '<variable id="v_sl">StopLoss</variable>',
         ...(streakVarName ? [`<variable id="v_streak">${streakVarName}</variable>`] : []),
@@ -420,6 +426,10 @@ const buildTemplateHead = (meta: FreeBotTemplateMeta): string => {
 
     const initVars = [
         { id: 'v_stake', name: 'Stake', value: 1, blockId: 'b_init_stake' },
+        // Run-once-at-start martingale settings — edit Multiplier to any value.
+        { id: 'v_base', name: 'BaseStake', value: 1, blockId: 'b_init_base' },
+        { id: 'v_multiplier', name: 'Multiplier', value: 2, blockId: 'b_init_multiplier' },
+        { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
         { id: 'v_tp', name: 'TakeProfit', value: 5, blockId: 'b_init_tp' },
         { id: 'v_sl', name: 'StopLoss', value: 10, blockId: 'b_init_sl' },
         ...(streakVarName ? [{ id: 'v_streak', name: streakVarName, value: 0, blockId: 'b_init_streak' }] : []),
@@ -473,6 +483,34 @@ const chainXml = (blocks: string[]): string =>
 const purchaseXml = (contract: string): string =>
     `<block type="purchase" id="b_purchase"><field name="PURCHASE_LIST">${escapeXml(contract)}</field></block>`;
 
+// Snapshot cumulative profit before this cycle's purchase so after_purchase
+// can tell a win from a loss (total_profit < PrevTotal) for the martingale.
+const snapshotXml = (): string =>
+    setVarXml('b_snapshot_total', 'v_prevtotal', 'PrevTotal', '<block type="total_profit"></block>');
+
+// Martingale: a loss multiplies the stake by the Multiplier set in
+// Run-once-at-start (any value the user wants); a win resets it to BaseStake.
+const martingaleXml = (): string =>
+    `<block type="controls_if" id="b_martingale"><mutation else="1"></mutation><value name="IF0">${compareXml(
+        'LT',
+        '<block type="total_profit"></block>',
+        varGetXml('v_prevtotal', 'PrevTotal'),
+        'b_mart_cmp'
+    )}</value><statement name="DO0">${setVarXml(
+        'b_mart_double',
+        'v_stake',
+        'Stake',
+        `<block type="math_arithmetic"><field name="OP">MULTIPLY</field><value name="A">${varGetXml(
+            'v_stake',
+            'Stake'
+        )}</value><value name="B">${varGetXml('v_multiplier', 'Multiplier')}</value></block>`
+    )}</statement><statement name="ELSE">${setVarXml(
+        'b_mart_reset',
+        'v_stake',
+        'Stake',
+        varGetXml('v_base', 'BaseStake')
+    )}</statement></block>`;
+
 // Keep trading only while cumulative profit stays inside (+TP, -SL).
 const limitsGuardXml = (): string =>
     `<block type="controls_if" id="b_if_limits"><value name="IF0"><block type="logic_operation" id="b_limits_and"><field name="OP">AND</field><value name="A">${compareXml(
@@ -491,13 +529,13 @@ const limitsGuardXml = (): string =>
     )}</value></block></value><statement name="DO0"><block type="trade_again" id="b_trade_again"></block></statement></block>`;
 
 const lifecycleXml = (beforeStack: string): string =>
-    `<block type="before_purchase" id="b_before" deletable="false" x="0" y="576"><statement name="BEFOREPURCHASE_STACK">${beforeStack}</statement></block>${DURING_PURCHASE_BLOCK}<block type="after_purchase" id="b_after" deletable="false" x="720" y="248"><statement name="AFTERPURCHASE_STACK">${limitsGuardXml()}</statement></block>`;
+    `<block type="before_purchase" id="b_before" deletable="false" x="0" y="576"><statement name="BEFOREPURCHASE_STACK">${beforeStack}</statement></block>${DURING_PURCHASE_BLOCK}<block type="after_purchase" id="b_after" deletable="false" x="720" y="248"><statement name="AFTERPURCHASE_STACK">${chainXml([martingaleXml(), limitsGuardXml()])}</statement></block>`;
 
 const buildDirectLifecycle = (meta: FreeBotTemplateMeta): string =>
-    lifecycleXml(purchaseXml(meta.contract));
+    lifecycleXml(chainXml([snapshotXml(), purchaseXml(meta.contract)]));
 
 /** Blank bots keep this app's mandatory placeholder lifecycle (empty purchase, like the default workspace). */
-const buildBlankLifecycle = (): string => lifecycleXml(purchaseXml(''));
+const buildBlankLifecycle = (): string => lifecycleXml(chainXml([snapshotXml(), purchaseXml('')]));
 
 const lastDigitXml = (): string => '<block type="last_digit"></block>';
 
@@ -577,7 +615,7 @@ const buildAnalysisLifecycle = (meta: FreeBotTemplateMeta): string => {
             'b_cmp_low'
         )}</value><statement name="DO0">${purchaseXml(meta.contract)}</statement></block>`;
     }
-    return lifecycleXml(analysisXml);
+    return lifecycleXml(chainXml([snapshotXml(), analysisXml]));
 };
 
 const ANALYSIS_KINDS: FreeBotKind[] = ['overunder', 'evenodd', 'matches', 'matchbot'];

@@ -104,6 +104,7 @@ describe('digit-builder', () => {
             contract: 'DIGITEVEN',
             tradeType: 'evenodd',
             stake: 2.5,
+            multiplier: 3,
             takeProfit: 7,
             stopLoss: 12,
             operation: 'GTE',
@@ -118,6 +119,7 @@ describe('digit-builder', () => {
         expect(parsed.symbol).toBe('R_75');
         expect(parsed.contract).toBe('DIGITEVEN');
         expect(parsed.stake).toBe(2.5);
+        expect(parsed.multiplier).toBe(3);
         expect(parsed.takeProfit).toBe(7);
         expect(parsed.stopLoss).toBe(12);
         expect(parsed.operation).toBe('GTE');
@@ -130,7 +132,7 @@ describe('digit-builder', () => {
         expect(analysis.contract).toBe('DIGITEVEN');
         expect(analysis.purchaseContract).toBe('DIGITEVEN');
         expect(analysis.barrier).toBe(8);
-        expect(analysis.vars).toMatchObject({ Stake: 2.5, TakeProfit: 7, StopLoss: 12 });
+        expect(analysis.vars).toMatchObject({ Stake: 2.5, BaseStake: 2.5, Multiplier: 3, TakeProfit: 7, StopLoss: 12 });
     });
 
     it('clamps out-of-range values the way the DBots builder did', () => {
@@ -203,17 +205,26 @@ describe('created Pythia bot (bots/over3_1tick_bot.xml)', () => {
     });
 });
 
-describe('flat staking + Phase 3 analysis bots', () => {
-    it('keeps every gallery bot on a flat $1 stake (no martingale anywhere)', () => {
+describe('martingale at Run-once-at-start + Phase 3 analysis bots', () => {
+    it('wires martingale in every gallery bot, driven by Run-once-at-start values', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const bot = getFreeBotTemplate(template.kind);
             const analysis = analyzeStrategyXml(bot.xml);
             expect(bot.requiresEntryPoint).toBe(false);
-            expect(bot.xml).not.toContain('PrevTotal');
-            expect(bot.xml).not.toContain('BaseStake');
-            expect(bot.xml).not.toContain('MULTIPLY');
-            expect(analysis.vars).toMatchObject({ Stake: 1, TakeProfit: 5, StopLoss: 10 });
-            expect(analysis.issues.some(issue => issue.text.includes('Martingale'))).toBe(false);
+            // Editable at start: base stake + multiplier (any value) live in INITIALIZATION.
+            expect(analysis.vars).toMatchObject({
+                Stake: 1,
+                BaseStake: 1,
+                Multiplier: 2,
+                PrevTotal: 0,
+                TakeProfit: 5,
+                StopLoss: 10,
+            });
+            // Stake update multiplies by the Multiplier variable, never a hardcoded literal.
+            expect(bot.xml).toContain('id="b_init_multiplier"');
+            expect(bot.xml).toContain('id="v_multiplier">Multiplier');
+            expect(bot.xml).toContain('MULTIPLY');
+            expect(analysis.issues.some(issue => issue.text.includes('Martingale staking detected'))).toBe(true);
         });
     });
 

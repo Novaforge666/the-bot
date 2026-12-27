@@ -299,6 +299,15 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
             text: `Duration unit “${durationUnit}” is passed through as-is; Deriv may reject it.`,
         });
     }
+    const hasMartingale =
+        blocksByType(doc, 'math_arithmetic').some(block => directField(block, ['OP']) === 'MULTIPLY') &&
+        blocksByType(doc, 'total_profit').length > 0;
+    if (hasMartingale) {
+        issues.push({
+            level: 'info',
+            text: 'Martingale staking detected — after a loss the stake is multiplied (set Multiplier in Run-once-at-start); after a win it resets to BaseStake.',
+        });
+    }
     if (restartOnError) {
         issues.push({
             level: 'info',
