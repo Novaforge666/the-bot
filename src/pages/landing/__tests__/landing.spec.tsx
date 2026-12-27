@@ -26,17 +26,26 @@ describe('shouldShowLandingPage', () => {
 });
 
 describe('LandingPage', () => {
-    it('renders every gallery bot with its analysed side', () => {
+    it('renders the reference-style hero, ticker labels, and every gallery bot', () => {
         render(<LandingPage onEnter={jest.fn()} />);
+        expect(screen.getByRole('heading', { name: /free bots ready to load/i })).toBeTruthy();
+        expect(screen.getAllByText('Volatility 100 (1s)').length).toBeGreaterThan(0);
         expect(screen.getByRole('heading', { name: 'Pythia' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Janus' })).toBeTruthy();
         expect(screen.getAllByText(/low side 0–3 analysed/).length).toBeGreaterThan(0);
     });
 
-    it('enters the app at the free-bots gallery from the hero CTA', () => {
+    it('enters the app from the hero CTAs and bot cards', () => {
         const onEnter = jest.fn();
         render(<LandingPage onEnter={onEnter} />);
-        fireEvent.click(screen.getAllByText('Browse the free bots')[0]);
-        expect(onEnter).toHaveBeenCalledWith('free_bots');
+
+        fireEvent.click(screen.getByText('Log In and Trade'));
+        expect(onEnter).toHaveBeenLastCalledWith('dashboard');
+
+        fireEvent.click(screen.getAllByText('Get this bot')[0]);
+        expect(onEnter).toHaveBeenLastCalledWith('free_bots');
+
+        fireEvent.click(screen.getByText('Log In'));
+        expect(onEnter).toHaveBeenLastCalledWith('dashboard');
     });
 });

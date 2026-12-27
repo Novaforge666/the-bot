@@ -90,9 +90,15 @@ same XML the analyzer parses. `addVar`-style variable creation maps to
 ## Landing page
 
 Bare visits to `/` (no tab hash, no OAuth params, not same-session entered)
-show `src/pages/landing` — hero, data-driven bot cards from
-`FREE_BOT_TEMPLATES`, features, and how-it-works — instead of the app shell
-(`Layout` renders a bare outlet while the landing gate is active). CTAs
-enter at `#free_bots` / `#bot_builder`; sessionStorage
+show `src/pages/landing` instead of the app shell (`Layout` renders a bare
+outlet while the landing gate is active). Style follows the
+traderscheme-style reference: branded header (Log In / Get Started), live
+volatility ticker strip fed by Deriv's public ticks feed
+(`use-market-ticker`, graceful '—' fallback), pill badge, gradient
+headline, dual CTAs (Log In and Trade → `#dashboard`, Create Free Account →
+deriv.com/signup), stat cards (Free / 24/7 / branded workspace / live
+market status tied to the ticker socket), then data-driven bot cards from
+`FREE_BOT_TEMPLATES`, features, and how-it-works. CTAs enter at `#free_bots`
+/ `#bot_builder` / `#dashboard`; sessionStorage
 `tick-extinction.entered-app` (also set on OAuth callback) keeps the rest of
 the session in the app. The `/preview` embed route never shows it.
