@@ -107,13 +107,14 @@ export default class RunPanelStore {
     dialog_options = {};
     has_open_contract = false;
     is_running = false;
-    // 'normal' keeps upstream engine pacing; 'fast' shrinks the engine's
-    // sleep() polls (see tradeEngine/utils/execution-speed). Persisted so the
-    // choice survives reloads; applied to the engine at construction time.
+    // 'fast' (default) collapses the engine's sleep() polls so execution
+    // happens on every tick with no added delay; 'normal' keeps upstream
+    // pacing. Persisted so the choice survives reloads; applied to the
+    // engine at construction time.
     execution_mode: 'normal' | 'fast' =
-        typeof localStorage !== 'undefined' && localStorage.getItem('tick-extinction.execution-mode.v1') === 'fast'
-            ? 'fast'
-            : 'normal';
+        typeof localStorage !== 'undefined' && localStorage.getItem('tick-extinction.execution-mode.v1') === 'normal'
+            ? 'normal'
+            : 'fast';
     is_statistics_info_modal_open = false;
     is_drawer_open = true;
     is_dialog_open = false;

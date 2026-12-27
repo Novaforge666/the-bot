@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { analyzeStrategyXml, normalizeXmlForDedup } from '../xml-analyzer';
-import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from '../gallery-templates';
-import { buildDigitBot, parseDigitBotBuildParams, DIGIT_BUILDER_DEFAULTS } from '../digit-builder';
-import { TickExtinctionLibraryStore, cleanLibraryBotName } from '../library-store';
-import RootStore from '@/stores/root-store';
 import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
+import RootStore from '@/stores/root-store';
+import { buildDigitBot, DIGIT_BUILDER_DEFAULTS,parseDigitBotBuildParams } from '../digit-builder';
+import { FREE_BOT_TEMPLATES, getFreeBotTemplate,PYTHIA_SAMPLE_XML } from '../gallery-templates';
+import { cleanLibraryBotName,TickExtinctionLibraryStore } from '../library-store';
+import { analyzeStrategyXml, normalizeXmlForDedup } from '../xml-analyzer';
 
 const makeRootStoreMock = () => {
     const rootStore = {
@@ -200,6 +200,40 @@ describe('created Pythia bot (bots/over3_1tick_bot.xml)', () => {
         );
         expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
         expect(store.canStartSelected).toBe(true);
+    });
+});
+
+describe('martingale staking + Phase 3 analysis bots', () => {
+    it('wires martingale (snapshot, double-on-loss, reset-on-win) into every gallery bot', () => {
+        FREE_BOT_TEMPLATES.forEach(template => {
+            const bot = getFreeBotTemplate(template.kind);
+            const analysis = analyzeStrategyXml(bot.xml);
+            expect(bot.requiresEntryPoint).toBe(false);
+            expect(bot.xml).toContain('id="v_prevtotal"');
+            expect(bot.xml).toContain('id="v_base"');
+            expect(bot.xml).toContain('MULTIPLY');
+            expect(analysis.vars).toMatchObject({ Stake: 1, BaseStake: 1, PrevTotal: 0, TakeProfit: 5, StopLoss: 10 });
+            expect(analysis.issues.some(issue => issue.text.includes('Martingale staking detected'))).toBe(true);
+        });
+    });
+
+    it('gives the Phase 3 bots a real digit analysis before buying', () => {
+        ['overunder', 'evenodd', 'matches', 'matchbot'].forEach(kind => {
+            const xml = getFreeBotTemplate(kind as never).xml;
+            expect(xml).toContain('type="last_digit"');
+            expect(xml).toContain('<field name="PURCHASE_LIST">');
+        });
+        expect(getFreeBotTemplate('evenodd').xml).toContain('EvenStreak');
+        expect(getFreeBotTemplate('matches').xml).toContain('DIGITDIFF');
+        expect(getFreeBotTemplate('matchbot').xml).toContain('FiveStreak');
+        expect(getFreeBotTemplate('overunder').xml).toContain('LowStreak');
+    });
+
+    it('keeps the blank bot purchase-free (empty contract, warning intact)', () => {
+        const analysis = analyzeStrategyXml(getFreeBotTemplate('blank').xml);
+        expect(analysis.issues.some(issue => issue.level === 'warn' && issue.text.includes('no contract selected'))).toBe(
+            true
+        );
     });
 });
 

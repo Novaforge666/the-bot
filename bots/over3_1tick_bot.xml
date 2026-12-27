@@ -1,10 +1,12 @@
 <xml xmlns="http://www.w3.org/1999/xhtml" is_dbot="true" collection="false">
-  <!-- Pythia (standalone): Volatility 100 (1s) Digit Over 3, 1 tick. Analyses the LOW digit side: counts consecutive last digits 0-3 (<= barrier 3); at 3 in a row it buys Digit Over 3, which wins when the next last digit is 4-9. Flat $1 stake, +$5 TP / -$10 SL. -->
+  <!-- Pythia (standalone): Volatility 100 (1s) Digit Over 3, 1 tick. Analysis: counts consecutive LOW-side last digits 0-3 (<= barrier 3); at 3 in a row it buys Digit Over 3, which wins when the next last digit is 4-9. Martingale staking: $1 base stake doubles after a loss and resets to $1 after a win; overall +$5 TP / -$10 SL stops the bot. -->
   <variables>
     <variable id="v_stake">Stake</variable>
     <variable id="v_streak">LowStreak</variable>
     <variable id="v_tp">TakeProfit</variable>
     <variable id="v_sl">StopLoss</variable>
+    <variable id="v_base">BaseStake</variable>
+    <variable id="v_prevtotal">PrevTotal</variable>
   </variables>
   <block type="trade_definition" id="b_trade_def" deletable="false" x="0" y="0">
     <statement name="TRADE_OPTIONS">
@@ -63,7 +65,7 @@
                     <field name="VAR" id="v_sl">StopLoss</field>
                     <value name="VALUE">
                       <block type="math_number"><field name="NUM">10</field></block>
-                    </value>
+                    </value><next><block type="variables_set" id="b_init_base"><field name="VAR" id="v_base">BaseStake</field><value name="VALUE"><block type="math_number"><field name="NUM">1</field></block></value><next><block type="variables_set" id="b_init_prevtotal"><field name="VAR" id="v_prevtotal">PrevTotal</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value></block></next></block></next>
                   </block>
                 </next>
               </block>
@@ -93,7 +95,7 @@
   </block>
   <block type="before_purchase" id="b_before" deletable="false" x="0" y="700">
     <statement name="BEFOREPURCHASE_STACK">
-      <block type="controls_if" id="b_if_low">
+      <block type="variables_set" id="b_snapshot_total"><field name="VAR" id="v_prevtotal">PrevTotal</field><value name="VALUE"><block type="total_profit"></block></value><next><block type="controls_if" id="b_if_low">
         <mutation else="1"></mutation>
         <value name="IF0">
           <block type="logic_compare" id="b_cmp_low">
@@ -145,7 +147,7 @@
           </block>
         </next>
       </block>
-    </statement>
+    </next></block></statement>
   </block>
   <block type="during_purchase" id="b_during" deletable="false" x="720" y="0">
     <statement name="DURING_PURCHASE_STACK">
@@ -158,13 +160,7 @@
   </block>
   <block type="after_purchase" id="b_after" deletable="false" x="0" y="1350">
     <statement name="AFTERPURCHASE_STACK">
-      <block type="variables_set" id="b_after_reset">
-        <field name="VAR" id="v_streak">LowStreak</field>
-        <value name="VALUE">
-          <block type="math_number"><field name="NUM">0</field></block>
-        </value>
-        <next>
-          <block type="controls_if" id="b_if_limits">
+      <block type="variables_set" id="b_after_reset"><field name="VAR" id="v_streak">LowStreak</field><value name="VALUE"><block type="math_number"><field name="NUM">0</field></block></value><next><block type="controls_if" id="b_martingale"><mutation else="1"></mutation><value name="IF0"><block type="logic_compare" id="b_mart_cmp"><field name="OP">LT</field><value name="A"><block type="total_profit"></block></value><value name="B"><block type="variables_get"><field name="VAR" id="v_prevtotal">PrevTotal</field></block></value></block></value><statement name="DO0"><block type="variables_set" id="b_mart_double"><field name="VAR" id="v_stake">Stake</field><value name="VALUE"><block type="math_arithmetic"><field name="OP">MULTIPLY</field><value name="A"><block type="variables_get"><field name="VAR" id="v_stake">Stake</field></block></value><value name="B"><block type="math_number"><field name="NUM">2</field></block></value></block></value></block></statement><statement name="ELSE"><block type="variables_set" id="b_mart_reset"><field name="VAR" id="v_stake">Stake</field><value name="VALUE"><block type="variables_get"><field name="VAR" id="v_base">BaseStake</field></block></value></block></statement><next><block type="controls_if" id="b_if_limits">
             <value name="IF0">
               <block type="logic_operation" id="b_and">
                 <field name="OP">AND</field>
@@ -204,9 +200,7 @@
             <statement name="DO0">
               <block type="trade_again" id="b_trade_again"></block>
             </statement>
-          </block>
-        </next>
-      </block>
+          </block></next></block></next></block>
     </statement>
   </block>
 </xml>

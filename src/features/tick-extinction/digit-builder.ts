@@ -144,11 +144,10 @@ export function buildDigitBot(params: DigitBotBuildParams): { name: string; xml:
     setDirectField(block('b_candle'), 'CANDLEINTERVAL_LIST', params.candleInterval);
     setDirectField(block('b_restart_err'), 'RESTARTONERROR', params.restartOnError ? 'TRUE' : 'FALSE');
 
-    setValueNumber(
-        block('b_init_stake'),
-        'VALUE',
-        String(clampNumber(Number(params.stake), 0.35, Number.MAX_SAFE_INTEGER, 1))
-    );
+    const baseStake = String(clampNumber(Number(params.stake), 0.35, Number.MAX_SAFE_INTEGER, 1));
+    setValueNumber(block('b_init_stake'), 'VALUE', baseStake);
+    // Martingale resets to BaseStake after a win, so it must track the same base.
+    setValueNumber(block('b_init_base'), 'VALUE', baseStake);
     setValueNumber(
         block('b_init_tp'),
         'VALUE',

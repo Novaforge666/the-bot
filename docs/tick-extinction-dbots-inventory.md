@@ -44,15 +44,27 @@ block validation, TP/SL session limits from init variables, and a stop
 reason surface. Reuse `run-panel-store` flags (`is_running`,
 `is_contract_buying_in_progress`) instead of DBots' bespoke flags.
 
-## Phase 3 — Entry Points + Auto Scan coordination
+## Phase 3 — Standalone analysis bots + martingale (shipped)
 
-Janus/Hecate/Orpheus/Narcissus templates ship with `requiresEntryPoint: true`
-and `signalKind` metadata. Port DBots Entry Points (digit-signal feed over
-the existing tick stream/`last_digit` block APIs) and Auto Scan scheduling:
-scanner proposes entries, the phase-2 wrapper starts the matching signal bot,
-prediction supplied by the entry overrides the template barrier. Filenames
-already match DBots (`digit_over5_bot.xml`, `digit_even_bot.xml`,
-`digit_differs7_bot.xml`, `digit_matches5_bot.xml`).
+Janus/Hecate/Orpheus/Narcissus now ship complete standalone analysis entries
+instead of the earlier `requiresEntryPoint` placeholders (`signalKind`
+metadata retained): Janus counts low-side digits 0–5 twice then Digit Over 5;
+Hecate counts even digits twice then Digit Even; Orpheus buys Digit Differs 7
+right after a 7 prints; Narcissus counts consecutive 5s twice then Digit
+Matches 5. Every gallery bot (Pythia included, and the digit-builder engine
+via its Pythia clone) wires the same martingale scaffolding: a `PrevTotal`
+profit snapshot in `before_purchase`, stake doubling after a loss and reset
+to `BaseStake` after a win in `after_purchase`, bounded by the overall
++$5 / −$10 TP/SL guard. Filenames already match DBots
+(`digit_over5_bot.xml`, `digit_even_bot.xml`, `digit_differs7_bot.xml`,
+`digit_matches5_bot.xml`).
+
+Still future work under this heading: DBots-style external Entry Points and
+Auto Scan coordination (scanner proposes entries; a runner wrapper starts
+the matching signal bot with the scan-supplied prediction). Execution has no
+artificial delay by default: the Run panel's Fast mode (default on) collapses
+the engine `sleep()` polls so analysis and purchase run on every tick
+(`tradeEngine/utils/execution-speed`).
 
 ## Phase 4 — Simplified canvas/pills editor
 

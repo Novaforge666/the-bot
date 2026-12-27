@@ -15,11 +15,11 @@ describe('execution-speed scaling', () => {
         expect(scaleSleepSeconds(5)).toBe(5);
     });
 
-    it('shrinks the generated loop polls in Fast mode', () => {
+    it('collapses execution polls in Fast mode so every tick is acted on', () => {
         setExecutionFast(true);
-        expect(scaleSleepSeconds(1)).toBe(0.05);
+        expect(scaleSleepSeconds(1)).toBe(0.01);
         expect(scaleSleepSeconds(5)).toBe(0.25);
-        expect(scaleSleepSeconds(0.1)).toBe(0.02);
+        expect(scaleSleepSeconds(0.1)).toBe(0.005);
     });
 });
 
@@ -27,26 +27,26 @@ describe('run-panel execution mode', () => {
     beforeEach(() => window.localStorage.clear());
     afterEach(() => setExecutionFast(false));
 
-    it('defaults to normal and toggles fast with persistence', () => {
+    it('defaults to fast (no added delay) and toggles to normal with persistence', () => {
         const rootStore = new RootStore({} as never);
+        expect(rootStore.run_panel.execution_mode).toBe('fast');
+        expect(isExecutionFast()).toBe(true);
+
+        rootStore.run_panel.toggleExecutionMode();
         expect(rootStore.run_panel.execution_mode).toBe('normal');
         expect(isExecutionFast()).toBe(false);
+        expect(window.localStorage.getItem('tick-extinction.execution-mode.v1')).toBe('normal');
 
         rootStore.run_panel.toggleExecutionMode();
         expect(rootStore.run_panel.execution_mode).toBe('fast');
         expect(isExecutionFast()).toBe(true);
-        expect(window.localStorage.getItem('tick-extinction.execution-mode.v1')).toBe('fast');
-
-        rootStore.run_panel.toggleExecutionMode();
-        expect(rootStore.run_panel.execution_mode).toBe('normal');
-        expect(isExecutionFast()).toBe(false);
     });
 
-    it('restores the persisted fast mode on a fresh store', () => {
-        window.localStorage.setItem('tick-extinction.execution-mode.v1', 'fast');
+    it('restores a persisted normal mode on a fresh store', () => {
+        window.localStorage.setItem('tick-extinction.execution-mode.v1', 'normal');
         const rootStore = new RootStore({} as never);
-        expect(rootStore.run_panel.execution_mode).toBe('fast');
-        expect(isExecutionFast()).toBe(true);
+        expect(rootStore.run_panel.execution_mode).toBe('normal');
+        expect(isExecutionFast()).toBe(false);
     });
 });
 
