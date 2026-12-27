@@ -22,6 +22,11 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 | Build Bot wizard (`initBuilder(dbotsBuild)`) — market fields, tradetype derived from contract, TYPE_LIST/PURCHASE_LIST, candle, restart-on-error, init Stake/TP/SL, comparison OP + digit 0–9, streak 1–20, duration 1–10, prediction 0–9, name sanitized (40 chars) | Digit wizard form; contract→tradetype mapping; same clamps; builds on the Pythia template by block id | `digit-builder.ts`, panel form |
 | Start = load + run | `startBot()` loads via `load_modal.loadStrategyToBuilder` (strategy-object form), switches to Bot Builder tab, then calls the real `run_panel.onRunButtonClick()` | `library-store.ts` |
 
+Pythia is also shipped as a standalone importable file (`bots/over3_1tick_bot.xml`,
+byte-identical to the in-app template — a test guards the drift) and has a
+one-click **Create bot** button that adds it to the library and opens it in
+Bot Builder.
+
 UI placement: the gallery, builder, library, and checks live in the **Free Bots**
 tab next to Bot Builder (`#free_bots`); the Dashboard Bot Gallery / Digit
 Builder cards jump straight to that tab and section.

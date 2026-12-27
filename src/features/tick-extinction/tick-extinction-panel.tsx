@@ -79,6 +79,15 @@ const TickExtinctionPanel = observer(() => {
         scrollToId('te-library');
     };
 
+    /** One-click create: add the template bot to the library and open it in Bot Builder. */
+    const handleCreateBot = async (kind: (typeof FREE_BOT_TEMPLATES)[number]['kind']) => {
+        const template = getFreeBotTemplate(kind);
+        const bot = tick_extinction.addTemplateXml(template.xml, template.fileName, kind);
+        if (bot) {
+            await tick_extinction.openBot(bot.id);
+        }
+    };
+
     const handleBuild = () => {
         const mapped = CONTRACT_TRADE_TYPES[form.contract];
         const { name, xml } = buildDigitBot({
@@ -151,9 +160,21 @@ const TickExtinctionPanel = observer(() => {
                             <span className='te-panel__badge'>Needs an Entry Point — arrives in Phase 3</span>
                         )}
                         <div className='te-panel__actions'>
+                            {template.kind === 'sample' && (
+                                <button
+                                    type='button'
+                                    className='te-btn te-btn--primary'
+                                    disabled={builderRunning}
+                                    onClick={() => {
+                                        void handleCreateBot(template.kind);
+                                    }}
+                                >
+                                    Create bot
+                                </button>
+                            )}
                             <button
                                 type='button'
-                                className='te-btn te-btn--primary'
+                                className={template.kind === 'sample' ? 'te-btn' : 'te-btn te-btn--primary'}
                                 disabled={builderRunning}
                                 onClick={() => handleAddTemplate(template.kind)}
                             >

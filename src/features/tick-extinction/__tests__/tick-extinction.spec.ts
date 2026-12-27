@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { analyzeStrategyXml, normalizeXmlForDedup } from '../xml-analyzer';
 import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from '../gallery-templates';
 import { buildDigitBot, parseDigitBotBuildParams, DIGIT_BUILDER_DEFAULTS } from '../digit-builder';
@@ -162,6 +164,42 @@ describe('Free Bots tab placement', () => {
         expect(DBOT_TABS.TUTORIAL).toBe(DBOT_TABS.CHART + 1);
         expect(TAB_IDS[DBOT_TABS.FREE_BOTS]).toBe('id-free-bots');
         expect(TAB_IDS).toHaveLength(DBOT_TABS.TUTORIAL + 1);
+    });
+});
+
+describe('created Pythia bot (bots/over3_1tick_bot.xml)', () => {
+    it('matches the in-app sample template exactly (modulo whitespace)', () => {
+        const filePath = path.join(__dirname, '../../../../bots/over3_1tick_bot.xml');
+        const fileXml = fs.readFileSync(filePath, 'utf8');
+        expect(normalizeXmlForDedup(fileXml)).toBe(normalizeXmlForDedup(PYTHIA_SAMPLE_XML));
+    });
+
+    it('is a complete runnable structure: purchase in before_purchase, trade_again after', () => {
+        const analysis = analyzeStrategyXml(PYTHIA_SAMPLE_XML);
+        expect(analysis.hasBeforePurchase).toBe(true);
+        expect(analysis.hasDuringPurchase).toBe(true);
+        expect(analysis.hasAfterPurchase).toBe(true);
+        expect(analysis.hasPurchase).toBe(true);
+        expect(PYTHIA_SAMPLE_XML).toContain('type="trade_again"');
+        expect(PYTHIA_SAMPLE_XML).toContain('type="check_sell"');
+        expect(PYTHIA_SAMPLE_XML).toContain('<field name="PURCHASE_LIST">DIGITOVER</field>');
+        expect(analysis.vars).toMatchObject({ Stake: 1, LowStreak: 0, TakeProfit: 5, StopLoss: 10 });
+        expect(analysis.restartOnError).toBe(true);
+    });
+
+    it('creates into the library and opens in Bot Builder in one flow', async () => {
+        const rootStore = makeRootStoreMock();
+        const store = new TickExtinctionLibraryStore(rootStore);
+        const template = getFreeBotTemplate('sample');
+        const bot = store.addTemplateXml(template.xml, template.fileName, 'sample');
+        expect(bot).not.toBeNull();
+
+        await store.openBot(bot!.id);
+        expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
+            expect.objectContaining({ id: bot!.id, xml: PYTHIA_SAMPLE_XML })
+        );
+        expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
+        expect(store.canStartSelected).toBe(true);
     });
 });
 
