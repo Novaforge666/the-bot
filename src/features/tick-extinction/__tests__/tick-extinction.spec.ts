@@ -203,18 +203,33 @@ describe('created Pythia bot (bots/over3_1tick_bot.xml)', () => {
     });
 });
 
-describe('martingale staking + Phase 3 analysis bots', () => {
-    it('wires martingale (snapshot, double-on-loss, reset-on-win) into every gallery bot', () => {
+describe('flat staking + Phase 3 analysis bots', () => {
+    it('keeps every gallery bot on a flat $1 stake (no martingale anywhere)', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const bot = getFreeBotTemplate(template.kind);
             const analysis = analyzeStrategyXml(bot.xml);
             expect(bot.requiresEntryPoint).toBe(false);
-            expect(bot.xml).toContain('id="v_prevtotal"');
-            expect(bot.xml).toContain('id="v_base"');
-            expect(bot.xml).toContain('MULTIPLY');
-            expect(analysis.vars).toMatchObject({ Stake: 1, BaseStake: 1, PrevTotal: 0, TakeProfit: 5, StopLoss: 10 });
-            expect(analysis.issues.some(issue => issue.text.includes('Martingale staking detected'))).toBe(true);
+            expect(bot.xml).not.toContain('PrevTotal');
+            expect(bot.xml).not.toContain('BaseStake');
+            expect(bot.xml).not.toContain('MULTIPLY');
+            expect(analysis.vars).toMatchObject({ Stake: 1, TakeProfit: 5, StopLoss: 10 });
+            expect(analysis.issues.some(issue => issue.text.includes('Martingale'))).toBe(false);
         });
+    });
+
+    it('loads a template straight into Bot Builder with no library detour', async () => {
+        window.localStorage.clear();
+        const rootStore = makeRootStoreMock();
+        const store = new TickExtinctionLibraryStore(rootStore);
+        const template = getFreeBotTemplate('evenodd');
+
+        await expect(store.loadTemplateToBuilder('evenodd')).resolves.toBe(true);
+
+        expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'digit_even_bot', xml: template.xml, save_type: 'local' })
+        );
+        expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
+        expect(store.bots).toHaveLength(0);
     });
 
     it('gives the Phase 3 bots a real digit analysis before buying', () => {

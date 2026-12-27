@@ -44,7 +44,7 @@ block validation, TP/SL session limits from init variables, and a stop
 reason surface. Reuse `run-panel-store` flags (`is_running`,
 `is_contract_buying_in_progress`) instead of DBots' bespoke flags.
 
-## Phase 3 — Standalone analysis bots + martingale (shipped)
+## Phase 3 — Standalone analysis bots (shipped); Load-in-Builder flow
 
 Janus/Hecate/Orpheus/Narcissus now ship complete standalone analysis entries
 instead of the earlier `requiresEntryPoint` placeholders (`signalKind`
@@ -52,12 +52,12 @@ metadata retained): Janus counts low-side digits 0–5 twice then Digit Over 5;
 Hecate counts even digits twice then Digit Even; Orpheus buys Digit Differs 7
 right after a 7 prints; Narcissus counts consecutive 5s twice then Digit
 Matches 5. Every gallery bot (Pythia included, and the digit-builder engine
-via its Pythia clone) wires the same martingale scaffolding: a `PrevTotal`
-profit snapshot in `before_purchase`, stake doubling after a loss and reset
-to `BaseStake` after a win in `after_purchase`, bounded by the overall
-+$5 / −$10 TP/SL guard. Filenames already match DBots
-(`digit_over5_bot.xml`, `digit_even_bot.xml`, `digit_differs7_bot.xml`,
-`digit_matches5_bot.xml`).
+via its Pythia clone) runs a flat $1 stake bounded by the overall +$5 / −$10
+TP/SL guard — martingale was tried and removed at user direction. Filenames
+already match DBots (`digit_over5_bot.xml`, `digit_even_bot.xml`,
+`digit_differs7_bot.xml`, `digit_matches5_bot.xml`). Gallery cards load
+straight into Bot Builder (`loadTemplateToBuilder`); the library is only for
+imported/saved bots, not a necessary stop on the way to running a template.
 
 Still future work under this heading: DBots-style external Entry Points and
 Auto Scan coordination (scanner proposes entries; a runner wrapper starts

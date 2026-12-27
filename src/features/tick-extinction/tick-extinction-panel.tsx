@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/hooks/useStore';
-import { FREE_BOT_TEMPLATES, getFreeBotTemplate,PYTHIA_SAMPLE_XML } from './gallery-templates';
+import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML } from './gallery-templates';
 import { analyzeStrategyXml, CONTRACT_LABELS, digitAnalysisSide } from './xml-analyzer';
 import './tick-extinction.scss';
 
@@ -37,19 +37,9 @@ const TickExtinctionPanel = observer(() => {
 
     const { bots, selectedBot, selectedReport, canStartSelected, builderRunning, lastMessage } = tick_extinction;
 
-    const handleAddTemplate = (kind: (typeof FREE_BOT_TEMPLATES)[number]['kind']) => {
-        const template = getFreeBotTemplate(kind);
-        tick_extinction.addTemplateXml(template.xml, template.fileName, kind);
-        scrollToId('te-library');
-    };
-
-    /** One-click create: add the template bot to the library and open it in Bot Builder. */
-    const handleCreateBot = async (kind: (typeof FREE_BOT_TEMPLATES)[number]['kind']) => {
-        const template = getFreeBotTemplate(kind);
-        const bot = tick_extinction.addTemplateXml(template.xml, template.fileName, kind);
-        if (bot) {
-            await tick_extinction.openBot(bot.id);
-        }
+    /** One-click load: template goes straight into Bot Builder, no library detour. */
+    const handleLoadTemplate = async (kind: (typeof FREE_BOT_TEMPLATES)[number]['kind']) => {
+        await tick_extinction.loadTemplateToBuilder(kind);
     };
 
     const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,25 +102,15 @@ const TickExtinctionPanel = observer(() => {
                             <span className='te-panel__badge'>Needs an Entry Point — arrives in Phase 3</span>
                         )}
                         <div className='te-panel__actions'>
-                            {template.kind === 'sample' && (
-                                <button
-                                    type='button'
-                                    className='te-btn te-btn--primary'
-                                    disabled={builderRunning}
-                                    onClick={() => {
-                                        void handleCreateBot(template.kind);
-                                    }}
-                                >
-                                    Create bot
-                                </button>
-                            )}
                             <button
                                 type='button'
-                                className={template.kind === 'sample' ? 'te-btn' : 'te-btn te-btn--primary'}
+                                className='te-btn te-btn--primary'
                                 disabled={builderRunning}
-                                onClick={() => handleAddTemplate(template.kind)}
+                                onClick={() => {
+                                    void handleLoadTemplate(template.kind);
+                                }}
                             >
-                                Add to library
+                                Load in Bot Builder
                             </button>
                         </div>
                     </article>

@@ -305,15 +305,7 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
             text: '“Restart on error” is set in the file; the runner keeps running after a rejected order.',
         });
     }
-    const hasMartingale =
-        blocksByType(doc, 'math_arithmetic').some(block => directField(block, ['OP']) === 'MULTIPLY') &&
-        blocksByType(doc, 'total_profit').length > 0;
-    if (hasMartingale) {
-        issues.push({
-            level: 'info',
-            text: 'Martingale staking detected — the stake doubles after a loss and resets to the base stake after a win.',
-        });
-    }
+
 
     const hasErrors = issues.some(issue => issue.level === 'err');
     if (!hasErrors) {

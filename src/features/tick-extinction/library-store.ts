@@ -1,8 +1,7 @@
 import { makeAutoObservable, reaction } from 'mobx';
-
 import { DBOT_TABS } from '@/constants/bot-contents';
 import type RootStore from '@/stores/root-store';
-
+import { type FreeBotKind,getFreeBotTemplate } from './gallery-templates';
 import { analyzeStrategyXml, normalizeXmlForDedup, type StrategyAnalysis } from './xml-analyzer';
 
 export interface LibraryBot {
@@ -311,6 +310,26 @@ export class TickExtinctionLibraryStore {
             finalBarrier: analysis.finalBarrier,
             vars: analysis.vars,
         };
+    }
+
+    /** Load a gallery template straight into Bot Builder — no library detour. */
+    async loadTemplateToBuilder(kind: FreeBotKind): Promise<boolean> {
+        if (this.builderRunning) {
+            this.lastMessage = 'Stop the running bot before loading another bot.';
+            return false;
+        }
+        const template = getFreeBotTemplate(kind);
+        const name = cleanLibraryBotName(template.fileName);
+        // loadStrategyToBuilder expects a saved-workspace-shaped strategy object (see load-modal-store).
+        await this.rootStore.load_modal.loadStrategyToBuilder({
+            id: `template_${kind}`,
+            name,
+            xml: template.xml,
+            save_type: 'local',
+        });
+        this.rootStore.dashboard.setActiveTab(DBOT_TABS.BOT_BUILDER);
+        this.lastMessage = `Loaded “${name}” in Bot Builder.`;
+        return true;
     }
 
     async openBot(id: string): Promise<boolean> {
