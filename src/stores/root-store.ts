@@ -18,7 +18,7 @@ import ToolbarStore from './toolbar-store';
 import ToolboxStore from './toolbox-store';
 import TransactionsStore from './transactions-store';
 import UiStore from './ui-store';
-import { TickExtinctionLibraryStore } from '@/features/tick-extinction/library-store';
+import { TickExtinctionLibraryStore } from '../features/tick-extinction/library-store';
 
 // TODO: need to write types for the individual classes and convert them to ts
 export default class RootStore {
@@ -79,6 +79,7 @@ export default class RootStore {
         this.quick_strategy = new QuickStrategyStore(this);
 
         this.dashboard = new DashboardStore(this, this.core);
+        this.tick_extinction = new TickExtinctionLibraryStore(this);
 
         // need to be at last for dependency
         this.chart_store = new ChartStore(this);

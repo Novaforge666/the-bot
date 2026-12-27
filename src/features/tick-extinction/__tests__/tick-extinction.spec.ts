@@ -4,7 +4,7 @@ import { analyzeStrategyXml, normalizeXmlForDedup } from '../xml-analyzer';
 import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from '../gallery-templates';
 import { buildDigitBot, parseDigitBotBuildParams, DIGIT_BUILDER_DEFAULTS } from '../digit-builder';
 import { TickExtinctionLibraryStore, cleanLibraryBotName } from '../library-store';
-import type RootStore from '@/stores/root-store';
+import RootStore from '@/stores/root-store';
 import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
 
 const makeRootStoreMock = () => {
@@ -200,6 +200,22 @@ describe('created Pythia bot (bots/over3_1tick_bot.xml)', () => {
         );
         expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
         expect(store.canStartSelected).toBe(true);
+    });
+});
+
+describe('RootStore wiring (regression: blank Free Bots tab)', () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+    });
+
+    it('actually instantiates tick_extinction so the panel can render', () => {
+        const rootStore = new RootStore({} as never);
+        expect(rootStore.tick_extinction).toBeInstanceOf(TickExtinctionLibraryStore);
+        expect(Array.isArray(rootStore.tick_extinction.bots)).toBe(true);
+
+        expect(rootStore.tick_extinction.seedIfEmpty(PYTHIA_SAMPLE_XML)).toBe(true);
+        expect(rootStore.tick_extinction.bots).toHaveLength(1);
+        expect(rootStore.tick_extinction.selectedReport?.valid).toBe(true);
     });
 });
 
