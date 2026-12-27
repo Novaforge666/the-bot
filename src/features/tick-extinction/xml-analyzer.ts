@@ -37,6 +37,19 @@ export interface StrategyAnalysis {
 
 export const DIGIT_CONTRACTS = ['DIGITOVER', 'DIGITUNDER', 'DIGITEVEN', 'DIGITODD', 'DIGITMATCH', 'DIGITDIFF'] as const;
 
+// Digit-over/under split the last digit at a barrier: digits ABOVE the
+// barrier WIN on Digit Over, digits at or BELOW it LOSE. Naming only the
+// barrier ("≤ 2") hides which side is being analysed, so state the side too.
+export const digitAnalysisSide = (contract: string, barrier: number): string => {
+    if (contract === 'DIGITOVER') return `low side 0–${barrier} analysed; buy wins on digits ${barrier + 1}–9`;
+    if (contract === 'DIGITUNDER') return `digits 0–${barrier - 1} analysed; buy wins on digits below ${barrier}`;
+    if (contract === 'DIGITEVEN') return 'even digits 0, 2, 4, 6, 8 analysed';
+    if (contract === 'DIGITODD') return 'odd digits 1, 3, 5, 7, 9 analysed';
+    if (contract === 'DIGITMATCH') return `only last digit ${barrier} analysed`;
+    if (contract === 'DIGITDIFF') return `every digit except ${barrier} analysed`;
+    return '';
+};
+
 export const CONTRACT_LABELS: Record<string, string> = {
     DIGITOVER: 'Digit Over',
     DIGITUNDER: 'Digit Under',
@@ -297,7 +310,9 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
     if (!hasErrors) {
         const contractLabel = CONTRACT_LABELS[contract || purchaseContract] || contract || purchaseContract;
         const durationText = duration != null ? ` · ${duration}${durationUnit ? ` ${durationUnit}` : ''}` : '';
-        const barrierText = isDigitContract && finalBarrier != null ? ` · barrier ${finalBarrier}` : '';
+        const side = isDigitContract && finalBarrier != null ? digitAnalysisSide(contract || purchaseContract, finalBarrier) : '';
+        const barrierText =
+            isDigitContract && finalBarrier != null ? ` · barrier ${finalBarrier}${side ? ` (${side})` : ''}` : '';
         issues.unshift({
             level: 'info',
             text: `Parsed ${allBlocks.length} blocks · ${symbol} · ${contractLabel}${barrierText}${durationText}`,

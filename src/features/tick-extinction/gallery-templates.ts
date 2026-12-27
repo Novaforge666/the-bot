@@ -32,6 +32,7 @@ export interface GeneratedFreeBotTemplate {
 const replaceAllText = (text: string, search: string, replacement: string) => text.split(search).join(replacement);
 
 const RAW_PYTHIA_SAMPLE_XML = `<xml xmlns="http://www.w3.org/1999/xhtml" is_dbot="true" collection="false">
+  <!-- Pythia (standalone): Volatility 100 (1s) Digit Over 3, 1 tick. Analyses the LOW digit side: counts consecutive last digits 0-3 (<= barrier 3); at 3 in a row it buys Digit Over 3, which wins when the next last digit is 4-9. Flat $1 stake, +$5 TP / -$10 SL. -->
   <variables>
     <variable id="v_stake">Stake</variable>
     <variable id="v_streak">LowStreak</variable>
@@ -256,7 +257,8 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         glyph: '◎',
         name: 'Pythia',
         epithet: 'Oracle of the Low Digits',
-        description: 'Buys Digit Over 3 on Volatility 100 (1s) after three digits ≤ 3 in a row — the bundled over-3 sample.',
+        description:
+            'Analyses the low digit side (last digit 0–3) on Volatility 100 (1s): after three in a row, buys Digit Over 3 — wins when the next digit lands in 4–9.',
         fileName: 'over3_1tick_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER',

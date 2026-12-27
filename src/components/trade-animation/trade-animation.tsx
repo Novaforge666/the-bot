@@ -28,8 +28,15 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
     const { isMobile } = useDevice();
 
     const { is_contract_completed, profit } = summary_card;
-    const { contract_stage, is_stop_button_visible, is_stop_button_disabled, onRunButtonClick, onStopBotClick } =
-        run_panel;
+    const {
+        contract_stage,
+        is_stop_button_visible,
+        is_stop_button_disabled,
+        onRunButtonClick,
+        onStopBotClick,
+        execution_mode,
+        toggleExecutionMode,
+    } = run_panel;
     const [shouldDisable, setShouldDisable] = React.useState(false);
     const is_unavailable_for_payment_agent = false;
 
@@ -212,6 +219,19 @@ const TradeAnimation = observer(({ className, should_show_overlay }: TTradeAnima
                     {button_props.text}
                 </Button>
             )}
+            <button
+                type='button'
+                className={classNames('animation__speed-button', { 'animation__speed-button--fast': execution_mode === 'fast' })}
+                aria-pressed={execution_mode === 'fast'}
+                title={
+                    execution_mode === 'fast'
+                        ? localize('Fast execution is ON: the bot reacts immediately after each tick instead of waiting. Click for Normal.')
+                        : localize('Normal execution. Click for Fast: the bot reacts immediately after each tick analysis instead of waiting between ticks.')
+                }
+                onClick={toggleExecutionMode}
+            >
+                {execution_mode === 'fast' ? localize('Fast') : localize('Normal')}
+            </button>
             <div
                 className={classNames('animation__container', className, {
                     'animation--running': contract_stage > 0,

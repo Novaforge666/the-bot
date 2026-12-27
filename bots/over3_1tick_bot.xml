@@ -1,4 +1,5 @@
 <xml xmlns="http://www.w3.org/1999/xhtml" is_dbot="true" collection="false">
+  <!-- Pythia (standalone): Volatility 100 (1s) Digit Over 3, 1 tick. Analyses the LOW digit side: counts consecutive last digits 0-3 (<= barrier 3); at 3 in a row it buys Digit Over 3, which wins when the next last digit is 4-9. Flat $1 stake, +$5 TP / -$10 SL. -->
   <variables>
     <variable id="v_stake">Stake</variable>
     <variable id="v_streak">LowStreak</variable>

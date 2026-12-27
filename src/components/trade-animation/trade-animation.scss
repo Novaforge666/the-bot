@@ -99,6 +99,26 @@
         }
     }
 
+    &__speed-button {
+        height: 100%;
+        margin-left: 8px;
+        padding: 0 12px;
+        border: solid 1px var(--border-normal);
+        border-radius: $BORDER_RADIUS;
+        background-color: var(--general-section-1);
+        color: var(--text-general);
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        white-space: nowrap;
+
+        &--fast {
+            background-color: var(--button-primary-default);
+            border-color: var(--button-primary-default);
+            color: #fff;
+        }
+    }
+
     &__container {
         height: 100%;
         padding: 5px 12px;

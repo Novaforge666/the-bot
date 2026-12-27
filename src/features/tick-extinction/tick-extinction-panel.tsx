@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/hooks/useStore';
-import { CONTRACT_LABELS, analyzeStrategyXml } from './xml-analyzer';
-import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML, getFreeBotTemplate } from './gallery-templates';
+import { FREE_BOT_TEMPLATES, getFreeBotTemplate,PYTHIA_SAMPLE_XML } from './gallery-templates';
+import { analyzeStrategyXml, CONTRACT_LABELS, digitAnalysisSide } from './xml-analyzer';
 import './tick-extinction.scss';
 
 const scrollToId = (id: string) => {
@@ -102,7 +102,10 @@ const TickExtinctionPanel = observer(() => {
                         <p>{template.description}</p>
                         <span className='te-panel__meta'>
                             {template.symbol} · {CONTRACT_LABELS[template.contract] || template.contract}
-                            {template.barrier != null ? ` · barrier ${template.barrier}` : ''} · {template.duration} tick
+                            {template.barrier != null
+                                ? ` · barrier ${template.barrier} (${digitAnalysisSide(template.contract, template.barrier)})`
+                                : ''}{' '}
+                            · {template.duration} tick
                             {template.duration === 1 ? '' : 's'}
                         </span>
                         {template.requiresEntryPoint && (
@@ -187,7 +190,9 @@ const TickExtinctionPanel = observer(() => {
                                         analysis?.contract ||
                                         analysis?.purchaseContract ||
                                         'unknown contract'}
-                                    {analysis?.finalBarrier != null ? ` · barrier ${analysis.finalBarrier}` : ''}
+                                    {analysis?.finalBarrier != null
+                                        ? ` · barrier ${analysis.finalBarrier} (${digitAnalysisSide(analysis?.contract || analysis?.purchaseContract || '', analysis.finalBarrier)})`
+                                        : ''}
                                 </span>
                             </button>
                         );
@@ -205,7 +210,9 @@ const TickExtinctionPanel = observer(() => {
                         {selectedReport.duration != null
                             ? ` · ${selectedReport.duration}${selectedReport.durationUnit ? ` ${selectedReport.durationUnit}` : ''}`
                             : ''}
-                        {selectedReport.finalBarrier != null ? ` · barrier ${selectedReport.finalBarrier}` : ''}
+                        {selectedReport.finalBarrier != null
+                            ? ` · barrier ${selectedReport.finalBarrier} (${digitAnalysisSide(selectedReport.contract || selectedReport.purchaseContract || '', selectedReport.finalBarrier)})`
+                            : ''}
                     </span>
                     <ul>
                         {selectedReport.issues.map((issue, index) => (
