@@ -86,3 +86,13 @@ same XML the analyzer parses. `addVar`-style variable creation maps to
   generator + sandboxed interpreter remains the execution engine.
 - PR #53/#54 settlement changes described in the handoff were reverted
   upstream and are not reintroduced here.
+
+## Landing page
+
+Bare visits to `/` (no tab hash, no OAuth params, not same-session entered)
+show `src/pages/landing` — hero, data-driven bot cards from
+`FREE_BOT_TEMPLATES`, features, and how-it-works — instead of the app shell
+(`Layout` renders a bare outlet while the landing gate is active). CTAs
+enter at `#free_bots` / `#bot_builder`; sessionStorage
+`tick-extinction.entered-app` (also set on OAuth callback) keeps the rest of
+the session in the app. The `/preview` embed route never shows it.

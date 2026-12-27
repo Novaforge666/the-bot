@@ -1,5 +1,6 @@
 // @ts-nocheck — vendored bot code with known upstream type gaps; see AGENTS.md
 import { useEffect, useState } from 'react';
+import { hasEnteredApp, shouldShowLandingPage } from '@/pages/landing/landing-utils';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import { Outlet } from 'react-router';
@@ -146,6 +147,20 @@ const Layout = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [isAuthenticating, isInitialAuthCheckComplete]);
+
+    // Marketing landing page on bare `/` visits renders without app chrome.
+    const [landingVisible, setLandingVisible] = useState(() =>
+        shouldShowLandingPage(window.location.href, hasEnteredApp())
+    );
+    useEffect(() => {
+        const onHashChange = () => setLandingVisible(shouldShowLandingPage(window.location.href, hasEnteredApp()));
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
+
+    if (landingVisible) {
+        return <Outlet />;
+    }
 
     return (
         <div

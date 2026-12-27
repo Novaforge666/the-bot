@@ -1,0 +1,274 @@
+// Landing page — deliberately theme-independent orange-on-black marketing surface.
+.te-landing {
+    $orange: #f97316;
+    $orange-dark: #ea580c;
+    $bg: #000000;
+    $panel: #0a0a0a;
+    $panel-2: #141414;
+    $border: #262626;
+    $text: #fafafa;
+    $muted: #a3a3a3;
+
+    min-height: 100vh;
+    background: $bg;
+    color: $text;
+    font-family: inherit;
+
+    &__header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 2.4rem;
+        padding: 1.4rem 3.2rem;
+        background: rgba(0, 0, 0, 0.85);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid $border;
+    }
+
+    &__brand {
+        font-size: 1.9rem;
+        font-weight: bold;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+    }
+
+    &__brand-accent {
+        color: $orange;
+    }
+
+    &__nav {
+        display: flex;
+        gap: 2rem;
+        margin-left: auto;
+
+        a {
+            color: $muted;
+            text-decoration: none;
+            font-size: 1.4rem;
+
+            &:hover {
+                color: $text;
+            }
+        }
+    }
+
+    &__btn {
+        border: 1px solid $orange;
+        border-radius: 6px;
+        background: transparent;
+        color: $orange;
+        font-size: 1.4rem;
+        font-weight: bold;
+        padding: 0.7rem 1.6rem;
+        cursor: pointer;
+        white-space: nowrap;
+
+        &:hover {
+            background: rgba(249, 115, 22, 0.14);
+        }
+
+        &--primary {
+            background: $orange;
+
+            &:hover {
+                background: $orange-dark;
+            }
+        }
+
+        &--primary {
+            color: #fff;
+        }
+
+        &--ghost {
+            border-color: $border;
+            color: $text;
+
+            &:hover {
+                border-color: $orange;
+                color: $orange;
+                background: transparent;
+            }
+        }
+
+        &--lg {
+            font-size: 1.6rem;
+            padding: 1.1rem 2.4rem;
+        }
+    }
+
+    &__hero {
+        max-width: 96rem;
+        margin: 0 auto;
+        padding: 8rem 3.2rem 5rem;
+        text-align: center;
+    }
+
+    &__eyebrow {
+        color: $orange;
+        font-size: 1.3rem;
+        font-weight: bold;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    h1 {
+        font-size: clamp(3.2rem, 6vw, 5.6rem);
+        line-height: 1.1;
+        margin: 1.6rem 0;
+    }
+
+    &__accent {
+        color: $orange;
+    }
+
+    &__lede {
+        max-width: 68rem;
+        margin: 0 auto;
+        color: $muted;
+        font-size: 1.8rem;
+        line-height: 1.6;
+    }
+
+    &__cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.2rem;
+        justify-content: center;
+        margin-top: 3.2rem;
+
+        &--center {
+            margin-top: 3.2rem;
+        }
+    }
+
+    &__stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4rem;
+        justify-content: center;
+        margin-top: 5.6rem;
+
+        dt {
+            color: $orange;
+            font-size: 2.4rem;
+            font-weight: bold;
+        }
+
+        dd {
+            color: $muted;
+            font-size: 1.3rem;
+            margin-top: 0.4rem;
+        }
+    }
+
+    &__section {
+        max-width: 120rem;
+        margin: 0 auto;
+        padding: 5rem 3.2rem;
+
+        h2 {
+            font-size: 3rem;
+            margin-bottom: 1.2rem;
+        }
+    }
+
+    &__section-lede {
+        color: $muted;
+        font-size: 1.6rem;
+        margin-bottom: 2.4rem;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+        gap: 1.6rem;
+
+        &--features {
+            grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr));
+        }
+    }
+
+    &__card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        background: $panel;
+        border: 1px solid $border;
+        border-radius: 8px;
+        padding: 2rem;
+
+        &:hover {
+            border-color: $orange-dark;
+        }
+
+        h3 {
+            font-size: 1.8rem;
+        }
+
+        p {
+            color: $muted;
+            font-size: 1.4rem;
+            line-height: 1.55;
+            flex: 1;
+        }
+    }
+
+    &__glyph {
+        color: $orange;
+        font-size: 2.2rem;
+    }
+
+    &__epithet {
+        color: $muted;
+        font-size: 1.2rem;
+        font-style: italic;
+    }
+
+    &__meta {
+        color: #fdba74;
+        font-size: 1.3rem;
+    }
+
+    &__footer {
+        border-top: 1px solid $border;
+        padding: 3.2rem;
+        text-align: center;
+        color: $muted;
+        font-size: 1.3rem;
+
+        span {
+            display: block;
+            color: $text;
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            max-width: 72rem;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+    }
+
+    @media (max-width: 720px) {
+        &__header {
+            padding: 1.2rem 1.6rem;
+            gap: 1.2rem;
+        }
+
+        &__nav {
+            display: none;
+        }
+
+        &__hero {
+            padding: 5rem 1.6rem 3rem;
+        }
+
+        &__section {
+            padding: 3.2rem 1.6rem;
+        }
+    }
+}
