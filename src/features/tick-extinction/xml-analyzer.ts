@@ -241,8 +241,19 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
     const duration = tradeOptions ? numericFieldInValue(tradeOptions, 'DURATION') : null;
     const durationUnit = tradeOptions ? directField(tradeOptions, ['DURATIONTYPE_LIST']) : '';
     const barrier = tradeOptions ? numericFieldInValue(tradeOptions, 'PREDICTION') : null;
+    // A variable-driven prediction (e.g. Sentinel-90's Barrier) has no literal barrier to report.
+    const predictionValueEl = tradeOptions
+        ? elementChildren(tradeOptions).find(
+              child => child.localName === 'value' && child.getAttribute('name') === 'PREDICTION'
+          )
+        : undefined;
+    const predictionIsVariable = predictionValueEl
+        ? Array.from(predictionValueEl.getElementsByTagName('block')).some(
+              block => block.getAttribute('type') === 'variables_get'
+          )
+        : false;
     const isDigitContract = (DIGIT_CONTRACTS as readonly string[]).includes(contract || purchaseContract);
-    const finalBarrier = barrier ?? (isDigitContract ? 3 : null);
+    const finalBarrier = barrier ?? (isDigitContract && !predictionIsVariable ? 3 : null);
 
     const vars: Record<string, number | string> = {};
     blocksByType(doc, 'variables_set').forEach(block => {
@@ -276,7 +287,7 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
     if (!contract && !purchaseContract) {
         issues.push({ level: 'err', text: 'No contract type is set in the trade definition.' });
     }
-    if (isDigitContract && barrier == null) {
+    if (isDigitContract && barrier == null && !predictionIsVariable) {
         issues.push({
             level: 'warn',
             text: 'A digit contract needs a barrier, but the file carries no prediction value. Defaulting to 3.',
@@ -312,6 +323,12 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
         issues.push({
             level: 'info',
             text: '“Restart on error” is set in the file; the runner keeps running after a rejected order.',
+        });
+    }
+    if ('RecoveryLevel' in vars && 'RecoveryStake1' in vars) {
+        issues.push({
+            level: 'info',
+            text: 'Sentinel-90 recovery ladder detected — contract-switch recovery (Over 3/Under 6, then Over 2/Under 7) with stakes set in Run-once-at-start.',
         });
     }
 

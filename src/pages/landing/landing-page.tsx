@@ -44,11 +44,11 @@ const FEATURES = [
     },
     {
         title: 'Analysis you can read',
-        text: 'Every bot names the exact digit side it analyses — “low side 0–3”, “even digits”, “digit 7” — on its card, in your library, and in the Checks panel.',
+        text: 'Sentinel-90 states its exact legs up front — a 90% Over 0 / Under 9 shell, then Over 3/Under 6, then Over 2/Under 7 recovery — on its card, in your library, and in the Checks panel.',
     },
     {
-        title: 'Martingale your way',
-        text: 'Stake, BaseStake and Multiplier live in the Run-once-at-start block. Set the multiplier to any value you want; a win resets the stake to base, overall +$5 / −$10 limits guard the run.',
+        title: 'Recovery ladder your way',
+        text: 'RecoveryStake1, RecoveryStake2 and the per-leg Barrier live in Run-once-at-start. A loss switches contract class instead of blind doubling; overall +$3 / −$12 limits guard the run.',
     },
     {
         title: 'One-click load',
@@ -57,8 +57,8 @@ const FEATURES = [
 ];
 
 const STEPS = [
-    { title: '1 · Load a bot', text: 'Choose from eight ready-made digit strategies in the Free Bots gallery.' },
-    { title: '2 · Set your start values', text: 'Stake, Multiplier and TP/SL are plain set-blocks in Run-once-at-start — edit any number.' },
+    { title: '1 · Load the bot', text: 'Load Sentinel-90, the free 90%-shell bot, from the Free Bots gallery.' },
+    { title: '2 · Set your start values', text: 'Base and recovery stakes, barrier presets and TP/SL are plain set-blocks in Run-once-at-start — edit any number.' },
     { title: '3 · Run every tick', text: 'Press Run. Analysis and execution happen on every tick, with no added delay.' },
 ];
 
@@ -244,7 +244,7 @@ const LandingPage = ({ onEnter }: TLandingPageProps) => {
                 </span>
                 <p>
                     Trading digit contracts involves risk of loss. Bots analyse market ticks and execute automatically —
-                    always verify settings (stake, multiplier, limits) before running on a real account.
+                    always verify settings (stakes, recovery ladder, limits) before running on a real account.
                 </p>
             </footer>
         </div>

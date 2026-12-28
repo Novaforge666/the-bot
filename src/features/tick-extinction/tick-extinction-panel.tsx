@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/hooks/useStore';
-import { FREE_BOT_TEMPLATES, PYTHIA_SAMPLE_XML } from './gallery-templates';
+import { FREE_BOT_TEMPLATES, SENTINEL_BOT_XML } from './gallery-templates';
 import { analyzeStrategyXml, CONTRACT_LABELS, digitAnalysisSide } from './xml-analyzer';
 import './tick-extinction.scss';
 
@@ -24,7 +24,7 @@ const TickExtinctionPanel = observer(() => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        tick_extinction?.seedIfEmpty(PYTHIA_SAMPLE_XML);
+        tick_extinction?.seedIfEmpty(SENTINEL_BOT_XML);
     }, [tick_extinction]);
 
     const analyses = useMemo(() => {

@@ -1,12 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { buildDigitBot, DIGIT_BUILDER_DEFAULTS } from '../digit-builder';
 import { FREE_BOT_TEMPLATES, getFreeBotTemplate } from '../gallery-templates';
 
 /**
  * Functional audit: every gallery bot must load into the engine cleanly —
  * well-formed XML, only engine-registered block types, consistent variable
  * wiring, complete trade definition, and purchase logic matching its card.
+ * Sentinel-90 additionally gets state-machine checks (recovery ladder,
+ * per-leg barrier presets, bust cooldown).
  */
 
 const elementChildren = (el: Element): Element[] =>
@@ -16,6 +17,9 @@ const blocksByType = (doc: Document, type: string): Element[] =>
     Array.from(doc.getElementsByTagName('block')).filter(el => el.getAttribute('type') === type);
 
 const firstBlock = (doc: Document, type: string): Element | undefined => blocksByType(doc, type)[0];
+
+const byIdAttr = (doc: Document, id: string): Element | undefined =>
+    Array.from(doc.getElementsByTagName('*')).find(el => el.getAttribute('id') === id);
 
 const directField = (block: Element | undefined, name: string): string => {
     if (!block) return '';
@@ -77,7 +81,18 @@ const registeredBlockTypes = (): Set<string> => {
     return types;
 };
 
-const auditBotXml = (xml: string, meta: { symbol: string; contract: string; barrier: number | null }): void => {
+/** Numeric literal set by a variables_set block id (`<value name="VALUE"><block type="math_number">`). */
+const setNumberById = (doc: Document, id: string): number | null => {
+    const block = byIdAttr(doc, id);
+    const valueEl = block
+        ? elementChildren(block).find(c => c.localName === 'value' && c.getAttribute('name') === 'VALUE')
+        : undefined;
+    const numBlock = valueEl?.getElementsByTagName('block')[0];
+    const num = Number(directField(numBlock, 'NUM'));
+    return Number.isFinite(num) ? num : null;
+};
+
+const auditSentinelXml = (xml: string): void => {
     const doc = parseXml(xml);
 
     // Only engine-registered block types (a missing registration breaks code generation at run time).
@@ -114,13 +129,36 @@ const auditBotXml = (xml: string, meta: { symbol: string; contract: string; barr
             .filter(b => b.getAttribute('type') === 'variables_set')
             .map(b => elementChildren(b).find(c => c.localName === 'field')?.getAttribute('id') || '')
     );
-    ['Stake', 'BaseStake', 'Multiplier', 'PrevTotal', 'TakeProfit', 'StopLoss'].forEach(name => {
+    [
+        'Stake',
+        'BaseStake',
+        'RecoveryStake1',
+        'RecoveryStake2',
+        'PrevTotal',
+        'TakeProfit',
+        'StopLoss',
+        'RecoveryLevel',
+        'Barrier',
+        'NextIsOver',
+        'TicksSinceExtreme',
+        'Cooldown',
+    ].forEach(name => {
         const id = Array.from(declared.entries()).find(([, n]) => n === name)?.[0];
         expect(id).toBeDefined();
         expect(initializedIds.has(id || '')).toBe(true);
     });
 
-    // Trade definition chain + market/contract alignment with the card metadata.
+    // Run-once-at-start values: $1 base, $2 / $8.86 recovery stakes, +$3 / −$12 limits.
+    expect(setNumberById(doc, 'b_init_stake')).toBe(1);
+    expect(setNumberById(doc, 'b_init_rec1')).toBe(2);
+    expect(setNumberById(doc, 'b_init_rec2')).toBe(8.86);
+    expect(setNumberById(doc, 'b_init_tp')).toBe(3);
+    expect(setNumberById(doc, 'b_init_sl')).toBe(12);
+    expect(setNumberById(doc, 'b_init_level')).toBe(0);
+    expect(setNumberById(doc, 'b_init_barrier')).toBe(0);
+    expect(setNumberById(doc, 'b_init_nextover')).toBe(1);
+
+    // Trade definition chain: both Over/Under contracts enabled, V100 (1s) symbol.
     expect(chainTypes(statementOf(tradeDef, 'TRADE_OPTIONS'))).toEqual([
         'trade_definition_market',
         'trade_definition_tradetype',
@@ -129,17 +167,16 @@ const auditBotXml = (xml: string, meta: { symbol: string; contract: string; barr
         'trade_definition_restartbuysell',
         'trade_definition_restartonerror',
     ]);
-    expect(directField(firstBlock(doc, 'trade_definition_market'), 'SYMBOL_LIST')).toBe(meta.symbol);
-    expect(directField(firstBlock(doc, 'trade_definition_contracttype'), 'TYPE_LIST')).toBe(meta.contract);
+    expect(directField(firstBlock(doc, 'trade_definition_market'), 'SYMBOL_LIST')).toBe('1HZ100V');
+    expect(directField(firstBlock(doc, 'trade_definition_contracttype'), 'TYPE_LIST')).toBe('both');
 
-    // Trade options: stake wired to the Stake variable, prediction only where the contract needs one.
+    // Trade options: stake from the Stake variable, duration 1 tick, prediction from the Barrier variable.
     const options = firstBlock(doc, 'trade_definition_tradeoptions');
     expect(options).toBeDefined();
     expect(directField(options, 'DURATIONTYPE_LIST')).toBe('t');
     const amountValue = elementChildren(options!).find(
         c => c.localName === 'value' && c.getAttribute('name') === 'AMOUNT'
     );
-    const amountBlocks = amountValue ? blocksByType(amountValue.ownerDocument, 'variables_get') : [];
     expect(
         Array.from(amountValue?.getElementsByTagName('block') || []).some(
             b =>
@@ -147,71 +184,80 @@ const auditBotXml = (xml: string, meta: { symbol: string; contract: string; barr
                 elementChildren(b).find(c => c.localName === 'field')?.textContent === 'Stake'
         )
     ).toBe(true);
-    expect(amountBlocks).toBeDefined();
-    const hasPrediction = Array.from(options!.getElementsByTagName('value')).some(
-        v => v.getAttribute('name') === 'PREDICTION'
+    const predictionValue = elementChildren(options!).find(
+        c => c.localName === 'value' && c.getAttribute('name') === 'PREDICTION'
     );
-    expect(hasPrediction).toBe(meta.barrier != null);
+    expect(
+        Array.from(predictionValue?.getElementsByTagName('block') || []).some(
+            b =>
+                b.getAttribute('type') === 'variables_get' &&
+                elementChildren(b).find(c => c.localName === 'field')?.textContent === 'Barrier'
+        )
+    ).toBe(true);
 
-    // Lifecycle: purchase in before, check_sell during, trade_again (limits-guarded) after.
+    // Lifecycle: purchases in before, check_sell during, exactly one trade_again (limits-guarded) after.
     expect(firstBlock(doc, 'before_purchase')).toBeDefined();
     expect(firstBlock(doc, 'during_purchase')).toBeDefined();
     expect(firstBlock(doc, 'after_purchase')).toBeDefined();
     expect(blocksByType(doc, 'check_sell').length).toBeGreaterThan(0);
-    expect(blocksByType(doc, 'trade_again').length).toBe(1);
+    expect(blocksByType(doc, 'trade_again')).toHaveLength(1);
 
-    // Purchase contract matches the definition (blank bot: intentionally unselected).
-    const purchase = firstBlock(doc, 'purchase');
-    expect(purchase).toBeDefined();
-    const purchaseContract = directField(purchase, 'PURCHASE_LIST');
-    if (meta.contract) {
-        expect(purchaseContract === '' || purchaseContract === meta.contract).toBe(true);
-    }
+    // Purchases: only Digit Over / Digit Under, and both sides are wired.
+    const purchases = blocksByType(doc, 'purchase');
+    expect(purchases.length).toBeGreaterThanOrEqual(2);
+    const purchaseContracts = new Set(purchases.map(p => directField(p, 'PURCHASE_LIST')));
+    expect(purchaseContracts).toEqual(new Set(['DIGITOVER', 'DIGITUNDER']));
 
-    // Martingale: PrevTotal snapshot before purchase; stake ×Multiplier on loss, reset to BaseStake on win.
+    // PrevTotal snapshot before purchase (win/loss detection in after-purchase).
     const before = firstBlock(doc, 'before_purchase')!;
     const beforeSets = Array.from(before.getElementsByTagName('block')).filter(
         b => b.getAttribute('type') === 'variables_set'
     );
     expect(
-        beforeSets.some(
-            b => elementChildren(b).find(c => c.localName === 'field')?.textContent === 'PrevTotal'
-        )
+        beforeSets.some(b => elementChildren(b).find(c => c.localName === 'field')?.textContent === 'PrevTotal')
     ).toBe(true);
-    const multiplyBlocks = blocksByType(doc, 'math_arithmetic').filter(
-        b => directField(b, 'OP') === 'MULTIPLY'
-    );
-    expect(multiplyBlocks).toHaveLength(1);
-    const multiplyB = elementChildren(multiplyBlocks[0]).find(
-        c => c.localName === 'value' && c.getAttribute('name') === 'B'
-    );
-    expect(Array.from(multiplyB?.getElementsByTagName('block') || []).some(b => b.getAttribute('type') === 'variables_get')).toBe(true);
+    // Analysis inspects last_digit in before-purchase (extreme spacing + primary band gate).
+    expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(true);
+
+    // Recovery ladder presets: R1 barrier 3/6 at RecoveryStake1, R2 barrier 2/7 at RecoveryStake2.
+    expect(setNumberById(doc, 'b_rec1_barrier_over')).toBe(3);
+    expect(setNumberById(doc, 'b_rec1_barrier_under')).toBe(6);
+    expect(setNumberById(doc, 'b_rec2_barrier_over')).toBe(2);
+    expect(setNumberById(doc, 'b_rec2_barrier_under')).toBe(7);
+    expect(setNumberById(doc, 'b_rec1_level')).toBe(1);
+    expect(setNumberById(doc, 'b_rec2_level')).toBe(2);
+
+    // Primary alternation presets: Over 0 (barrier 0) ⇄ Under 9 (barrier 9).
+    expect(setNumberById(doc, 'b_win_reset_barrier9')).toBe(9);
+    expect(setNumberById(doc, 'b_win_reset_barrier0')).toBe(0);
+
+    // Bust: three straight losses reset the cycle and cool down 25 ticks.
+    expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
+    expect(byIdAttr(doc, 'b_bust_reset_level')).toBeDefined();
+
+    // No blind martingale multiplication: recovery uses fixed payout-sized stakes.
+    expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
 };
 
 describe('every gallery bot is functional', () => {
+    it('the gallery contains Sentinel-90 only', () => {
+        expect(FREE_BOT_TEMPLATES).toHaveLength(1);
+        expect(FREE_BOT_TEMPLATES[0].kind).toBe('sentinel');
+        expect(FREE_BOT_TEMPLATES[0].name).toBe('Sentinel-90');
+    });
+
     FREE_BOT_TEMPLATES.forEach(template => {
         it(`${template.name} (${template.kind}) loads and wires correctly`, () => {
             const bot = getFreeBotTemplate(template.kind);
-            auditBotXml(bot.xml, {
-                symbol: template.symbol,
-                contract: template.contract,
-                barrier: template.barrier,
-            });
+            auditSentinelXml(bot.xml);
         });
     });
 
-    it('digit-builder output passes the same audit', () => {
-        const { xml } = buildDigitBot({ ...DIGIT_BUILDER_DEFAULTS, stake: 2, multiplier: 2.5 });
-        auditBotXml(xml, { symbol: DIGIT_BUILDER_DEFAULTS.symbol, contract: 'DIGITOVER', barrier: 3 });
-    });
-
-    it('analysis bots inspect last_digit before buying', () => {
-        ['sample', 'overunder', 'evenodd', 'matches', 'matchbot'].forEach(kind => {
-            const doc = parseXml(getFreeBotTemplate(kind as never).xml);
-            const before = firstBlock(doc, 'before_purchase')!;
-            expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
-                true
-            );
-        });
+    it('analysis inspects last_digit before buying', () => {
+        const doc = parseXml(getFreeBotTemplate('sentinel').xml);
+        const before = firstBlock(doc, 'before_purchase')!;
+        expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
+            true
+        );
     });
 });

@@ -26,13 +26,14 @@ describe('shouldShowLandingPage', () => {
 });
 
 describe('LandingPage', () => {
-    it('renders the reference-style hero, ticker labels, and every gallery bot', () => {
+    it('renders the reference-style hero, ticker labels, and the Sentinel-90 bot', () => {
         render(<LandingPage onEnter={jest.fn()} />);
         expect(screen.getByRole('heading', { name: /free bots ready to load/i })).toBeTruthy();
         expect(screen.getAllByText('Volatility 100 (1s)').length).toBeGreaterThan(0);
-        expect(screen.getByRole('heading', { name: 'Pythia' })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'Janus' })).toBeTruthy();
-        expect(screen.getAllByText(/low side 0–3 analysed/).length).toBeGreaterThan(0);
+        expect(screen.getByRole('heading', { name: 'Sentinel-90' })).toBeTruthy();
+        expect(screen.getAllByText(/90%-probability shell/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/98.8%/).length).toBeGreaterThan(0);
+        expect(screen.queryByRole('heading', { name: 'Pythia' })).toBeNull();
     });
 
     it('enters the app from the hero CTAs and bot cards', () => {

@@ -51,7 +51,7 @@ describe('run-panel execution mode', () => {
 });
 
 describe('digitAnalysisSide', () => {
-    it('names the analysed low side for Digit Over (Pythia)', () => {
+    it('names the analysed low side for Digit Over', () => {
         expect(digitAnalysisSide('DIGITOVER', 3)).toBe('low side 0–3 analysed; buy wins on digits 4–9');
     });
 

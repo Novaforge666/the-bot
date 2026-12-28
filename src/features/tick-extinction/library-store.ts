@@ -235,20 +235,20 @@ export class TickExtinctionLibraryStore {
         return record;
     }
 
-    seedIfEmpty(sampleXml: string) {
+    seedIfEmpty(sampleXml: string, name = 'sentinel90_bot', galleryKind = 'sentinel') {
         if (this.bots.length > 0) return false;
         const record: LibraryBot = {
-            id: 'te_sample_over3',
-            name: 'over3_1tick_bot',
+            id: 'te_sentinel90',
+            name,
             xml: sampleXml,
             createdAt: Date.now(),
             source: 'seed',
-            galleryKind: 'sample',
+            galleryKind,
         };
         this.bots = [record];
         this.selectedId = record.id;
         this.persist();
-        this.lastMessage = 'Added “over3_1tick_bot” from the bundled sample to your library.';
+        this.lastMessage = `Added “${name}” from the bundled sample to your library.`;
         return true;
     }
 
