@@ -1,13 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import { FREE_BOT_TEMPLATES, getFreeBotTemplate } from '../gallery-templates';
+import { FREE_BOT_TEMPLATES, type FreeBotKind,getFreeBotTemplate } from '../gallery-templates';
 
 /**
  * Functional audit: every gallery bot must load into the engine cleanly —
  * well-formed XML, only engine-registered block types, consistent variable
  * wiring, complete trade definition, and purchase logic matching its card.
- * Sentinel-90 additionally gets state-machine checks (recovery ladder,
- * per-leg barrier presets, bust cooldown).
+ * Per-bot state-machine checks verify the recovery presets and init values.
  */
 
 const elementChildren = (el: Element): Element[] =>
@@ -81,18 +80,107 @@ const registeredBlockTypes = (): Set<string> => {
     return types;
 };
 
-/** Numeric literal set by a variables_set block id (`<value name="VALUE"><block type="math_number">`). */
-const setNumberById = (doc: Document, id: string): number | null => {
+/** Numeric literal inside a value of the block with this id. */
+const valueNumberById = (doc: Document, id: string, valueName: string): number | null => {
     const block = byIdAttr(doc, id);
     const valueEl = block
-        ? elementChildren(block).find(c => c.localName === 'value' && c.getAttribute('name') === 'VALUE')
+        ? elementChildren(block).find(c => c.localName === 'value' && c.getAttribute('name') === valueName)
         : undefined;
-    const numBlock = valueEl?.getElementsByTagName('block')[0];
+    const numBlock = Array.from(valueEl?.getElementsByTagName('block') || []).find(b =>
+        ['math_number', 'math_number_positive'].includes(b.getAttribute('type') || '')
+    );
     const num = Number(directField(numBlock, 'NUM'));
     return Number.isFinite(num) ? num : null;
 };
 
-const auditSentinelXml = (xml: string): void => {
+const setNumberById = (doc: Document, id: string): number | null => valueNumberById(doc, id, 'VALUE');
+
+interface BotExpectation {
+    tradeType: string;
+    prediction: 'variable' | 'none';
+    purchaseContracts: string[];
+    initVars: Record<string, number>;
+}
+
+const EXPECTED: Record<FreeBotKind, BotExpectation> = {
+    sentinel: {
+        tradeType: 'overunder',
+        prediction: 'variable',
+        purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
+        initVars: {
+            Stake: 1,
+            BaseStake: 1,
+            RecoveryStake1: 2,
+            RecoveryStake2: 8.86,
+            PrevTotal: 0,
+            TakeProfit: 3,
+            StopLoss: 12,
+            RecoveryLevel: 0,
+            Barrier: 0,
+            NextIsOver: 1,
+            TicksSinceExtreme: 0,
+            Cooldown: 0,
+        },
+    },
+    bastion: {
+        tradeType: 'overunder',
+        prediction: 'variable',
+        purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
+        initVars: {
+            Stake: 1,
+            BaseStake: 1,
+            PrevTotal: 0,
+            TakeProfit: 2,
+            StopLoss: 5,
+            Barrier: 0,
+            NextIsOver: 1,
+            TicksSinceExtreme: 0,
+            Cooldown: 0,
+        },
+    },
+    pendulum: {
+        tradeType: 'overunder',
+        prediction: 'variable',
+        purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
+        initVars: {
+            Stake: 1,
+            BaseStake: 1,
+            RecoveryStake1: 2,
+            RecoveryStake2: 14.09,
+            PrevTotal: 0,
+            TakeProfit: 3,
+            StopLoss: 18,
+            RecoveryLevel: 0,
+            Barrier: 2,
+            NextIsOver: 1,
+            LowStreak: 0,
+            HighStreak: 0,
+            Cooldown: 0,
+        },
+    },
+    weaver: {
+        tradeType: 'evenodd',
+        prediction: 'none',
+        purchaseContracts: ['DIGITEVEN', 'DIGITODD'],
+        initVars: {
+            Stake: 1,
+            BaseStake: 1,
+            RecoveryStake1: 2.18,
+            RecoveryStake2: 4.74,
+            RecoveryStake3: 10.32,
+            PrevTotal: 0,
+            TakeProfit: 3,
+            StopLoss: 20,
+            RecoveryLevel: 0,
+            NextIsEven: 1,
+            EvenStreak: 0,
+            OddStreak: 0,
+            Cooldown: 0,
+        },
+    },
+};
+
+const auditBotXml = (xml: string, expected: BotExpectation): void => {
     const doc = parseXml(xml);
 
     // Only engine-registered block types (a missing registration breaks code generation at run time).
@@ -116,7 +204,7 @@ const auditSentinelXml = (xml: string): void => {
         expect(nextCount).toBeLessThanOrEqual(1);
     });
 
-    // Variable integrity: everything referenced is declared; everything declared is initialized at start.
+    // Variable integrity: everything referenced is declared; every declared var is initialized at start with the expected value.
     const declared = new Map(
         Array.from(doc.getElementsByTagName('variable')).map(el => [el.getAttribute('id') || '', el.textContent || ''])
     );
@@ -127,45 +215,27 @@ const auditSentinelXml = (xml: string): void => {
             .filter(Boolean)
     );
     referenced.forEach(id => expect(declared.has(id)).toBe(true));
+    expect(new Set(declared.values())).toEqual(new Set(Object.keys(expected.initVars)));
 
     const tradeDef = firstBlock(doc, 'trade_definition');
     expect(tradeDef).toBeDefined();
     const initBlocks = chainBlocks(statementOf(tradeDef, 'INITIALIZATION'));
-    const initializedIds = new Set(
-        initBlocks
-            .filter(b => b.getAttribute('type') === 'variables_set')
-            .map(b => elementChildren(b).find(c => c.localName === 'field')?.getAttribute('id') || '')
-    );
-    [
-        'Stake',
-        'BaseStake',
-        'RecoveryStake1',
-        'RecoveryStake2',
-        'PrevTotal',
-        'TakeProfit',
-        'StopLoss',
-        'RecoveryLevel',
-        'Barrier',
-        'NextIsOver',
-        'TicksSinceExtreme',
-        'Cooldown',
-    ].forEach(name => {
-        const id = Array.from(declared.entries()).find(([, n]) => n === name)?.[0];
-        expect(id).toBeDefined();
-        expect(initializedIds.has(id || '')).toBe(true);
+    const initValues = new Map<string, number>();
+    initBlocks
+        .filter(b => b.getAttribute('type') === 'variables_set')
+        .forEach(b => {
+            const name = directField(b, 'VAR');
+            const valueEl = elementChildren(b).find(c => c.localName === 'value' && c.getAttribute('name') === 'VALUE');
+            const numBlock = Array.from(valueEl?.getElementsByTagName('block') || []).find(x =>
+                ['math_number', 'math_number_positive'].includes(x.getAttribute('type') || '')
+            );
+            initValues.set(name, Number(directField(numBlock, 'NUM')));
+        });
+    Object.entries(expected.initVars).forEach(([name, value]) => {
+        expect(initValues.get(name)).toBe(value);
     });
 
-    // Run-once-at-start values: $1 base, $2 / $8.86 recovery stakes, +$3 / −$12 limits.
-    expect(setNumberById(doc, 'b_init_stake')).toBe(1);
-    expect(setNumberById(doc, 'b_init_rec1')).toBe(2);
-    expect(setNumberById(doc, 'b_init_rec2')).toBe(8.86);
-    expect(setNumberById(doc, 'b_init_tp')).toBe(3);
-    expect(setNumberById(doc, 'b_init_sl')).toBe(12);
-    expect(setNumberById(doc, 'b_init_level')).toBe(0);
-    expect(setNumberById(doc, 'b_init_barrier')).toBe(0);
-    expect(setNumberById(doc, 'b_init_nextover')).toBe(1);
-
-    // Trade definition chain: both Over/Under contracts enabled, V100 (1s) symbol.
+    // Trade definition chain: both sides of the category enabled on V100 (1s).
     expect(chainTypes(statementOf(tradeDef, 'TRADE_OPTIONS'))).toEqual([
         'trade_definition_market',
         'trade_definition_tradetype',
@@ -175,9 +245,10 @@ const auditSentinelXml = (xml: string): void => {
         'trade_definition_restartonerror',
     ]);
     expect(directField(firstBlock(doc, 'trade_definition_market'), 'SYMBOL_LIST')).toBe('1HZ100V');
+    expect(directField(firstBlock(doc, 'trade_definition_tradetype'), 'TRADETYPE_LIST')).toBe(expected.tradeType);
     expect(directField(firstBlock(doc, 'trade_definition_contracttype'), 'TYPE_LIST')).toBe('both');
 
-    // Trade options: stake from the Stake variable, duration 1 tick, prediction from the Barrier variable.
+    // Trade options: stake from the Stake variable, 1 tick; prediction variable-driven or absent (parity).
     const options = firstBlock(doc, 'trade_definition_tradeoptions');
     expect(options).toBeDefined();
     expect(directField(options, 'DURATIONTYPE_LIST')).toBe('t');
@@ -194,13 +265,18 @@ const auditSentinelXml = (xml: string): void => {
     const predictionValue = elementChildren(options!).find(
         c => c.localName === 'value' && c.getAttribute('name') === 'PREDICTION'
     );
-    expect(
-        Array.from(predictionValue?.getElementsByTagName('block') || []).some(
-            b =>
-                b.getAttribute('type') === 'variables_get' &&
-                elementChildren(b).find(c => c.localName === 'field')?.textContent === 'Barrier'
-        )
-    ).toBe(true);
+    if (expected.prediction === 'variable') {
+        expect(predictionValue).toBeDefined();
+        expect(
+            Array.from(predictionValue?.getElementsByTagName('block') || []).some(
+                b =>
+                    b.getAttribute('type') === 'variables_get' &&
+                    elementChildren(b).find(c => c.localName === 'field')?.textContent === 'Barrier'
+            )
+        ).toBe(true);
+    } else {
+        expect(predictionValue).toBeUndefined();
+    }
 
     // Lifecycle: purchases in before, check_sell during, exactly one trade_again (limits-guarded) after.
     expect(firstBlock(doc, 'before_purchase')).toBeDefined();
@@ -209,13 +285,12 @@ const auditSentinelXml = (xml: string): void => {
     expect(blocksByType(doc, 'check_sell').length).toBeGreaterThan(0);
     expect(blocksByType(doc, 'trade_again')).toHaveLength(1);
 
-    // Purchases: only Digit Over / Digit Under, and both sides are wired.
+    // Purchases cover exactly the bot's two contract sides.
     const purchases = blocksByType(doc, 'purchase');
     expect(purchases.length).toBeGreaterThanOrEqual(2);
-    const purchaseContracts = new Set(purchases.map(p => directField(p, 'PURCHASE_LIST')));
-    expect(purchaseContracts).toEqual(new Set(['DIGITOVER', 'DIGITUNDER']));
+    expect(new Set(purchases.map(p => directField(p, 'PURCHASE_LIST')))).toEqual(new Set(expected.purchaseContracts));
 
-    // PrevTotal snapshot before purchase (win/loss detection in after-purchase).
+    // PrevTotal snapshot + last_digit analysis in before-purchase.
     const before = firstBlock(doc, 'before_purchase')!;
     const beforeSets = Array.from(before.getElementsByTagName('block')).filter(
         b => b.getAttribute('type') === 'variables_set'
@@ -223,48 +298,72 @@ const auditSentinelXml = (xml: string): void => {
     expect(
         beforeSets.some(b => elementChildren(b).find(c => c.localName === 'field')?.textContent === 'PrevTotal')
     ).toBe(true);
-    // Analysis inspects last_digit in before-purchase (extreme spacing + primary band gate).
     expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(true);
 
-    // Recovery ladder presets: R1 barrier 3/6 at RecoveryStake1, R2 barrier 2/7 at RecoveryStake2.
-    expect(setNumberById(doc, 'b_rec1_barrier_over')).toBe(3);
-    expect(setNumberById(doc, 'b_rec1_barrier_under')).toBe(6);
-    expect(setNumberById(doc, 'b_rec2_barrier_over')).toBe(2);
-    expect(setNumberById(doc, 'b_rec2_barrier_under')).toBe(7);
-    expect(setNumberById(doc, 'b_rec1_level')).toBe(1);
-    expect(setNumberById(doc, 'b_rec2_level')).toBe(2);
-
-    // Primary alternation presets: Over 0 (barrier 0) ⇄ Under 9 (barrier 9).
-    expect(setNumberById(doc, 'b_win_reset_barrier9')).toBe(9);
-    expect(setNumberById(doc, 'b_win_reset_barrier0')).toBe(0);
-
-    // Bust: three straight losses reset the cycle and cool down 25 ticks.
-    expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
-    expect(byIdAttr(doc, 'b_bust_reset_level')).toBeDefined();
-
-    // No blind martingale multiplication: recovery uses fixed payout-sized stakes.
+    // Recovery uses fixed payout-sized stakes, never a blind martingale multiplication.
     expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
 };
 
 describe('every gallery bot is functional', () => {
-    it('the gallery contains Sentinel-90 only', () => {
-        expect(FREE_BOT_TEMPLATES).toHaveLength(1);
-        expect(FREE_BOT_TEMPLATES[0].kind).toBe('sentinel');
-        expect(FREE_BOT_TEMPLATES[0].name).toBe('Sentinel-90');
+    it('the gallery contains Sentinel-90, Bastion-90, Pendulum-70 and Weaver-50', () => {
+        expect(FREE_BOT_TEMPLATES.map(t => t.kind)).toEqual(['sentinel', 'bastion', 'pendulum', 'weaver']);
+        expect(FREE_BOT_TEMPLATES.map(t => t.name)).toEqual(['Sentinel-90', 'Bastion-90', 'Pendulum-70', 'Weaver-50']);
     });
 
     FREE_BOT_TEMPLATES.forEach(template => {
         it(`${template.name} (${template.kind}) loads and wires correctly`, () => {
             const bot = getFreeBotTemplate(template.kind);
-            auditSentinelXml(bot.xml);
+            auditBotXml(bot.xml, EXPECTED[template.kind]);
         });
     });
 
-    it('analysis inspects last_digit before buying', () => {
+    it('Sentinel-90 presets its recovery barriers and bust cooldown', () => {
         const doc = parseXml(getFreeBotTemplate('sentinel').xml);
-        const before = firstBlock(doc, 'before_purchase')!;
-        expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
-            true
+        expect(setNumberById(doc, 'b_rec1_barrier_over')).toBe(3);
+        expect(setNumberById(doc, 'b_rec1_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_rec2_barrier_over')).toBe(2);
+        expect(setNumberById(doc, 'b_rec2_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_win_reset_toggle_barrier9')).toBe(9);
+        expect(setNumberById(doc, 'b_win_reset_toggle_barrier0')).toBe(0);
+        expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
+    });
+
+    it('Bastion-90 has no recovery vars and a stricter spacing gate', () => {
+        const doc = parseXml(getFreeBotTemplate('bastion').xml);
+        expect(Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent)).not.toContain(
+            'RecoveryStake1'
         );
+        expect(valueNumberById(doc, 'b_cmp_gate_since', 'B')).toBe(3);
+        expect(setNumberById(doc, 'b_loss_cooldown')).toBe(10);
+    });
+
+    it('Pendulum-70 presets band barriers 2/7 primary, 3/6 then 1/8 recovery', () => {
+        const doc = parseXml(getFreeBotTemplate('pendulum').xml);
+        expect(setNumberById(doc, 'b_win_band_barrier_over')).toBe(2);
+        expect(setNumberById(doc, 'b_win_band_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_rec1_barrier_over')).toBe(3);
+        expect(setNumberById(doc, 'b_rec1_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_rec2_barrier_over')).toBe(1);
+        expect(setNumberById(doc, 'b_rec2_barrier_under')).toBe(8);
+        expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
+    });
+
+    it('Weaver-50 climbs three payout-sized parity recovery stakes then busts', () => {
+        const doc = parseXml(getFreeBotTemplate('weaver').xml);
+        expect(setNumberById(doc, 'b_rec1_level')).toBe(1);
+        expect(setNumberById(doc, 'b_rec2_level')).toBe(2);
+        expect(setNumberById(doc, 'b_rec3_level')).toBe(3);
+        expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
+        expect(byIdAttr(doc, 'b_bust_reset_level')).toBeDefined();
+    });
+
+    it('analysis inspects last_digit before buying', () => {
+        FREE_BOT_TEMPLATES.forEach(template => {
+            const doc = parseXml(getFreeBotTemplate(template.kind).xml);
+            const before = firstBlock(doc, 'before_purchase')!;
+            expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
+                true
+            );
+        });
     });
 });

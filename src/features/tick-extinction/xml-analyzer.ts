@@ -328,7 +328,7 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
     if ('RecoveryLevel' in vars && 'RecoveryStake1' in vars) {
         issues.push({
             level: 'info',
-            text: 'Sentinel-90 recovery ladder detected — contract-switch recovery (Over 3/Under 6, then Over 2/Under 7) with stakes set in Run-once-at-start.',
+            text: 'Contract-switch recovery ladder detected — recovery stakes and per-leg barriers are set in Run-once-at-start.',
         });
     }
 

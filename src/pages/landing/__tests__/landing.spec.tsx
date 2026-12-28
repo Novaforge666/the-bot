@@ -31,8 +31,13 @@ describe('LandingPage', () => {
         expect(screen.getByRole('heading', { name: /free bots ready to load/i })).toBeTruthy();
         expect(screen.getAllByText('Volatility 100 (1s)').length).toBeGreaterThan(0);
         expect(screen.getByRole('heading', { name: 'Sentinel-90' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Bastion-90' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Pendulum-70' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Weaver-50' })).toBeTruthy();
         expect(screen.getAllByText(/90%-probability shell/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/98.8%/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/97.6%/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/93.8%/).length).toBeGreaterThan(0);
         expect(screen.queryByRole('heading', { name: 'Pythia' })).toBeNull();
     });
 

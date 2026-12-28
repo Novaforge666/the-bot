@@ -53,12 +53,17 @@ describe('xml-analyzer', () => {
         expect(analysis.hasPurchase).toBe(true);
         expect(analysis.outline).toContain('trade_definition');
         expect(analysis.blockCount).toBeGreaterThan(10);
-        expect(analysis.issues.some(issue => issue.text.includes('Sentinel-90 recovery ladder detected'))).toBe(true);
+        expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(true);
         expect(analysis.issues.some(issue => issue.text.includes('Defaulting to 3'))).toBe(false);
     });
 
     it('parses every gallery template into the current app schema', () => {
-        expect(FREE_BOT_TEMPLATES).toHaveLength(1);
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual([
+            'sentinel',
+            'bastion',
+            'pendulum',
+            'weaver',
+        ]);
         FREE_BOT_TEMPLATES.forEach(template => {
             const analysis = analyzeStrategyXml(getFreeBotTemplate(template.kind).xml);
             expect(analysis.valid).toBe(true);
@@ -119,11 +124,19 @@ describe('Free Bots tab placement', () => {
     });
 });
 
-describe('created Sentinel-90 bot (bots/sentinel90_bot.xml)', () => {
+describe('created gallery bots (bots/*.xml standalone files)', () => {
     it('matches the in-app template exactly (modulo whitespace)', () => {
         const filePath = path.join(__dirname, '../../../../bots/sentinel90_bot.xml');
         const fileXml = fs.readFileSync(filePath, 'utf8');
         expect(normalizeXmlForDedup(fileXml)).toBe(normalizeXmlForDedup(SENTINEL_BOT_XML));
+    });
+
+    it('every gallery bot ships a matching standalone file', () => {
+        FREE_BOT_TEMPLATES.forEach(template => {
+            const filePath = path.join(__dirname, '../../../../bots', template.fileName);
+            const fileXml = fs.readFileSync(filePath, 'utf8');
+            expect(normalizeXmlForDedup(fileXml)).toBe(normalizeXmlForDedup(getFreeBotTemplate(template.kind).xml));
+        });
     });
 
     it('is a complete runnable structure: purchases in before_purchase, trade_again after', () => {
@@ -157,8 +170,13 @@ describe('created Sentinel-90 bot (bots/sentinel90_bot.xml)', () => {
 });
 
 describe('Sentinel-90 recovery ladder at Run-once-at-start', () => {
-    it('is the only gallery bot, with every stake editable at start', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['sentinel']);
+    it('leads the gallery, with every stake editable at start', () => {
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual([
+            'sentinel',
+            'bastion',
+            'pendulum',
+            'weaver',
+        ]);
 
         const bot = getFreeBotTemplate('sentinel');
         const analysis = analyzeStrategyXml(bot.xml);
@@ -180,7 +198,7 @@ describe('Sentinel-90 recovery ladder at Run-once-at-start', () => {
         expect(bot.xml).toContain('id="b_init_rec1"');
         expect(bot.xml).toContain('id="b_init_rec2"');
         expect(bot.xml).toContain('id="b_init_barrier"');
-        expect(analysis.issues.some(issue => issue.text.includes('Sentinel-90 recovery ladder detected'))).toBe(true);
+        expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(true);
     });
 
     it('loads a template straight into Bot Builder with no library detour', async () => {

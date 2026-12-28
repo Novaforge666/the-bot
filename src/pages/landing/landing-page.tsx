@@ -44,11 +44,11 @@ const FEATURES = [
     },
     {
         title: 'Analysis you can read',
-        text: 'Sentinel-90 states its exact legs up front — a 90% Over 0 / Under 9 shell, then Over 3/Under 6, then Over 2/Under 7 recovery — on its card, in your library, and in the Checks panel.',
+        text: 'Every bot states its exact legs up front — 90% shells, band-switch recovery, parity ladders — on its card, in your library, and in the Checks panel.',
     },
     {
-        title: 'Recovery ladder your way',
-        text: 'RecoveryStake1, RecoveryStake2 and the per-leg Barrier live in Run-once-at-start. A loss switches contract class instead of blind doubling; overall +$3 / −$12 limits guard the run.',
+        title: 'Stakes your way',
+        text: 'Base and recovery stakes, per-leg barriers and TP/SL limits live in Run-once-at-start. Losses switch contract class instead of blind doubling (where a ladder exists); overall limits guard the run.',
     },
     {
         title: 'One-click load',
@@ -57,7 +57,7 @@ const FEATURES = [
 ];
 
 const STEPS = [
-    { title: '1 · Load the bot', text: 'Load Sentinel-90, the free 90%-shell bot, from the Free Bots gallery.' },
+    { title: '1 · Load a bot', text: 'Choose from four ready-made bots in the Free Bots gallery.' },
     { title: '2 · Set your start values', text: 'Base and recovery stakes, barrier presets and TP/SL are plain set-blocks in Run-once-at-start — edit any number.' },
     { title: '3 · Run every tick', text: 'Press Run. Analysis and execution happen on every tick, with no added delay.' },
 ];

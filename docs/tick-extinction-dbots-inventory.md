@@ -12,19 +12,19 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 
 | DBots activity (source) | Ported behaviour | Where |
 | --- | --- | --- |
-| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` now holds exactly one bot — Sentinel-90 at user request (all previous gallery bots deleted). Trade definition uses `TYPE_LIST=both` (Digit Over + Digit Under) with the barrier driven by a `Barrier` variable preset per leg | `src/features/tick-extinction/gallery-templates.ts` |
+| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds four bots: Sentinel-90, Bastion-90, Pendulum-70, Weaver-50 (the earlier eight-bot catalogue was deleted at user request). Trade definitions use `TYPE_LIST=both` with the next contract/barrier preset per leg in after-purchase | `src/features/tick-extinction/gallery-templates.ts` |
 | Bundled bot `sentinel90_bot.xml` (1HZ100V, 1 tick, shell + recovery-ladder vars) | `SENTINEL_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_sentinel90`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
 | `DBots.add()` — busy guard, 2 MB limit, name cleaning, whitespace-normalized dedupe, unshift + cap (40), select + toast | `TickExtinctionLibraryStore.addXml` with same guards; cap 40; persisted under `tick-extinction.library.v1` | `library-store.ts` |
 | `readFile()` import — size/XML-type rejection | `importFile()` (with `FileReader` fallback where `File.text()` is unavailable) | `library-store.ts` |
 | `addTemplate()` — reuses existing gallery record, never duplicates | `addTemplateXml()` keyed by `galleryKind` | `library-store.ts` |
 | `parse()` — symbol/contract/purchase/barrier/duration/vars/issues; barrier default 3 for digit contracts; missing market/contract errors; no-purchase warning; restart-on-error info | `analyzeStrategyXml()` producing `StrategyAnalysis` (valid, hasErrors, vars, outline, blockTypes) | `xml-analyzer.ts` |
 | Checks UI — up to 6 issues; Start disabled on errors | Checks panel in `TickExtinctionPanel`; `canStartSelected` gates Start; `startBot` re-checks and refuses | `library-store.ts`, `tick-extinction-panel.tsx` |
-| Build Bot wizard (`initBuilder(dbotsBuild)`) — market fields, tradetype derived from contract, TYPE_LIST/PURCHASE_LIST, candle, restart-on-error, init Stake/TP/SL, comparison OP + digit 0–9, streak 1–20, duration 1–10, prediction 0–9, name sanitized (40 chars) | Builder engine and its form UI removed at user request (the former Pythia-clone digit builder is deleted) — the Sentinel-90 gallery template + Bot Builder + XML import are the creation paths now | — |
+| Build Bot wizard (`initBuilder(dbotsBuild)`) — market fields, tradetype derived from contract, TYPE_LIST/PURCHASE_LIST, candle, restart-on-error, init Stake/TP/SL, comparison OP + digit 0–9, streak 1–20, duration 1–10, prediction 0–9, name sanitized (40 chars) | Builder engine and its form UI removed at user request (the former Pythia-clone digit builder is deleted) — the gallery templates + Bot Builder + XML import are the creation paths now | — |
 | Start = load + run | `startBot()` loads via `load_modal.loadStrategyToBuilder` (strategy-object form), switches to Bot Builder tab, then calls the real `run_panel.onRunButtonClick()` | `library-store.ts` |
 
-Sentinel-90 is also shipped as a standalone importable file (`bots/sentinel90_bot.xml`,
-generated from the same `SENTINEL_BOT_XML` source — a test guards the drift) and loads
-straight into Bot Builder with one click from the gallery.
+Every gallery bot is also shipped as a standalone importable file (`bots/<name>_bot.xml`,
+generated from the same builders — a test guards the drift) and loads straight into
+Bot Builder with one click from the gallery.
 
 UI placement: the gallery, library, and checks live in the **Free Bots**
 tab next to Bot Builder (`#free_bots`); the Dashboard Bot Gallery card jumps
@@ -45,23 +45,31 @@ reason surface. Reuse `run-panel-store` flags (`is_running`,
 
 ## Phase 3 — Standalone analysis bots (shipped); Load-in-Builder flow
 
-**Sentinel-90 is now the only gallery bot** (all previous gallery bots and the
-digit-builder engine were deleted at user request). Design: a 90%-probability shell
-plus contract-switch recovery on Volatility 100 (1s), 1-tick Digit Over/Under.
-Primary leg (RecoveryLevel 0): buys Digit Over 0 / Digit Under 9 (alternating sides,
-preset via `NextIsOver`/`Barrier` in after-purchase, because trade options evaluate
-at cycle start) only when the last digit is 3–7, no 0/9 printed in the last 2 ticks
-(`TicksSinceExtreme >= 2`), and `Cooldown` is 0. A primary loss presets Barrier 3
-(Over) / 6 (Under) with `RecoveryStake1` ($2); a second loss presets Barrier 2 / 7
-with `RecoveryStake2` ($8.86); any win completes the cycle and resets level, stake
-and the alternating primary side. Three straight losses bust the cycle: reset to
-base stake and cool down 25 ticks. All stakes, the initial `Barrier`, and the overall
-+$3 / −$12 TP/SL guard are editable in Run-once-at-start. Base probabilities on
-independent uniform digits are 90% / 60% / 70% per leg (98.8% simulated cycle
-completion at example payouts Over 0 +10%, Over 3 +55%, Over 2 +35%); the digit
-filters gate timing only and do not change those probabilities. Gallery cards load
-straight into Bot Builder (`loadTemplateToBuilder`); the library is only for
-imported/saved bots, not a necessary stop on the way to running a template.
+The gallery now holds four bots, all on Volatility 100 (1s) 1-tick digit contracts,
+all using the preset-in-after-purchase pattern (trade options evaluate at cycle start,
+so `Barrier`/side for the next cycle are set in after-purchase; before-purchase only
+updates tick counters and decides when to fire). All stakes and TP/SL limits are
+editable in Run-once-at-start; gallery cards load straight into Bot Builder
+(`loadTemplateToBuilder`). Base probabilities below are for independent uniform digits
+— the filters gate timing only.
+
+- **Sentinel-90** — 90% shell (Digit Over 0 / Under 9 alternating) gated on last digit
+  3–7 + no 0/9 in the last 2 ticks; contract-switch recovery Over 3/Under 6 ($2) then
+  Over 2/Under 7 ($8.86); bust after 3 straight losses + 25-tick cooldown. +$3/−$12.
+  Simulated cycle completion 98.8% at example payouts.
+- **Bastion-90** — flat 90% shell, NO recovery ladder: alternating Over 0/Under 9 gated
+  on last digit 4–6 + no 0/9 in the last 3 ticks; a loss just resets stake to base,
+  flips side, cools down 10 ticks (max loss/trade = stake). +$2/−$5.
+- **Pendulum-70** — band mean-reversion: the next side is preset against the settlement
+  exit band (exit 0–2 → Digit Over 2, exit 7–9 → Digit Under 7; 70% base) and buys only
+  after 2 consecutive digits in the losing band (`LowStreak`/`HighStreak`). Recovery
+  switches class: Over 3/Under 6 ($2), then Over 1/Under 8 ($14.09); bust after 3
+  straight losses + 25-tick cooldown. +$3/−$18. Simulated completion 97.6%.
+- **Weaver-50** — parity streaks (Digit Even/Odd, `TYPE_LIST=both` on `evenodd`, no
+  prediction): presets the opposite parity to each exit digit, buys after 3 consecutive
+  digits of the preset parity (`EvenStreak`/`OddStreak`). Recovery stays on parity with
+  payout-sized stakes $2.18 → $4.74 → $10.32; bust after 4 straight losses + 25-tick
+  cooldown. +$3/−$20. Simulated completion 93.8% at an 85% payout.
 
 Still future work under this heading: DBots-style external Entry Points and
 Auto Scan coordination (scanner proposes entries; a runner wrapper starts
