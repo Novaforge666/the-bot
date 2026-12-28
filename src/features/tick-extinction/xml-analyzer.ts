@@ -241,7 +241,7 @@ export function analyzeStrategyXml(xmlText: string): StrategyAnalysis {
     const duration = tradeOptions ? numericFieldInValue(tradeOptions, 'DURATION') : null;
     const durationUnit = tradeOptions ? directField(tradeOptions, ['DURATIONTYPE_LIST']) : '';
     const barrier = tradeOptions ? numericFieldInValue(tradeOptions, 'PREDICTION') : null;
-    // A variable-driven prediction (e.g. Rebound-60's Barrier) has no literal barrier to report.
+    // A variable-driven prediction (e.g. FrequencyFade-60's SignalBarrier) has no literal barrier to report.
     const predictionValueEl = tradeOptions
         ? elementChildren(tradeOptions).find(
               child => child.localName === 'value' && child.getAttribute('name') === 'PREDICTION'

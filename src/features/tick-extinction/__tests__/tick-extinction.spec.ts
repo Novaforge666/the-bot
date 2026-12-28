@@ -40,12 +40,12 @@ describe('xml-analyzer', () => {
         expect(analysis.duration).toBe(1);
         expect(analysis.durationUnit).toBe('t');
         expect(analysis.vars).toMatchObject({
-            BaseStake: 1,
+            StartingStake: 1,
             MartingaleMultiplier: 2,
-            PrevTotal: 0,
-            Barrier: 3,
-            NextIsOver: 1,
-            Attempt: 0,
+            ProfitBeforeTrade: 0,
+            SignalBarrier: 3,
+            SignalIsOver: 1,
+            RecoveryStep: 0,
         });
         expect(analysis.vars).not.toHaveProperty('RecoveryLevel');
         expect(analysis.vars).not.toHaveProperty('Cooldown');
@@ -58,7 +58,7 @@ describe('xml-analyzer', () => {
     });
 
     it('parses every gallery template into the current app schema', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['fade', 'absent', 'ride']);
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['fade', 'absent', 'ride', 'matchdiff']);
         FREE_BOT_TEMPLATES.forEach(template => {
             const analysis = analyzeStrategyXml(getFreeBotTemplate(template.kind).xml);
             expect(analysis.valid).toBe(true);
@@ -144,7 +144,7 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
         expect(SEED_BOT_XML).toContain('type="check_sell"');
         expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITOVER</field>');
         expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITUNDER</field>');
-        expect(analysis.vars).toMatchObject({ BaseStake: 1, MartingaleMultiplier: 2, Barrier: 3, NextIsOver: 1 });
+        expect(analysis.vars).toMatchObject({ StartingStake: 1, MartingaleMultiplier: 2, SignalBarrier: 3, SignalIsOver: 1 });
         expect(analysis.restartOnError).toBe(true);
     });
 
@@ -166,18 +166,18 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
 
 describe('FrequencyFade-60 3-run setup at Run-once-at-start', () => {
     it('leads the gallery, with two client settings at start (stake + martingale multiplier)', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['fade', 'absent', 'ride']);
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['fade', 'absent', 'ride', 'matchdiff']);
 
         const bot = getFreeBotTemplate('fade');
         const analysis = analyzeStrategyXml(bot.xml);
         expect(bot.requiresEntryPoint).toBe(false);
         expect(analysis.vars).toMatchObject({
-            BaseStake: 1,
+            StartingStake: 1,
             MartingaleMultiplier: 2,
-            PrevTotal: 0,
-            Barrier: 3,
-            NextIsOver: 1,
-            Attempt: 0,
+            ProfitBeforeTrade: 0,
+            SignalBarrier: 3,
+            SignalIsOver: 1,
+            RecoveryStep: 0,
         });
         expect(analysis.vars).not.toHaveProperty('RecoveryStake1');
         expect(analysis.vars).not.toHaveProperty('RecoveryStake2');
@@ -212,7 +212,8 @@ describe('FrequencyFade-60 3-run setup at Run-once-at-start', () => {
         expect(xml).not.toContain('LowStreak');
         expect(xml).toContain('id="b_win_end_analysis_digits"');
         expect(xml).toContain('id="b_win_end_analysis_loop_for"');
-        expect(xml).toContain('id="b_advance_rec1_attempt"');
+        expect(xml).toContain('id="b_loss_step"');
+        expect(xml).toContain('id="b_loss_stake"');
         expect(xml).not.toContain('b_snapshot_digit');
         expect(xml).toContain('<field name="PURCHASE_LIST">');
     });

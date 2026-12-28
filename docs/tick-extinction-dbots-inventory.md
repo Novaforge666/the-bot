@@ -12,7 +12,7 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 
 | DBots activity (source) | Ported behaviour | Where |
 | --- | --- | --- |
-| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three simple 3-run bots: Rebound-60, Momentum-70, ParityPulse-50. One analysed signal, then up to 3 consecutive attempts (no re-analysis, no cooldowns) with capped ×2 recovery stakes on a high-payout tier. Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at signal time. Execution-speed fix: before-purchase does no digit read at all (buys the preset immediately); one last-digit-list snapshot per sequence end runs the analysis — no streak/cooldown waiting | `src/features/tick-extinction/gallery-templates.ts` |
+| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three simple 3-run bots: Rebound-60, Momentum-70, ParityPulse-50. One analysed signal, then up to 3 consecutive attempts (no re-analysis, no cooldowns) with capped ×2 recovery stakes on a high-payout tier. Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at signal time. Execution-speed fix: before-purchase does no digit read at all (buys the preset immediately); one last-digit-list snapshot per settlement runs the analysis — no streak/cooldown waiting | `src/features/tick-extinction/gallery-templates.ts` |
 | Bundled bot `rebound60_bot.xml` (1HZ100V, 1 tick, 3-run reversion vars) | `SEED_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_rebound60`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
 | `DBots.add()` — busy guard, 2 MB limit, name cleaning, whitespace-normalized dedupe, unshift + cap (40), select + toast | `TickExtinctionLibraryStore.addXml` with same guards; cap 40; persisted under `tick-extinction.library.v1` | `library-store.ts` |
 | `readFile()` import — size/XML-type rejection | `importFile()` (with `FileReader` fallback where `File.text()` is unavailable) | `library-store.ts` |
@@ -45,39 +45,47 @@ reason surface. Reuse `run-panel-store` flags (`is_running`,
 
 ## Phase 3 — Standalone analysis bots (shipped); Load-in-Builder flow
 
-The gallery holds three fast 3-run bots, all on Volatility 100 (1s) 1-tick digit
-contracts, with **no waiting gates**: before-purchase reads nothing and buys the preset
-side on the current tick (a trade on essentially every tick). The **analysis runs once
-per sequence at settlement** (after-purchase): snapshot `Bot.getLastDigitList()` once
-into `Digits` (the interpreter awaits every tick-interface call, so the list is live
-data, not a pending promise), then one loop tallies a trailing window and presets the
-next signal — trade options evaluate at cycle start, so Run 1 of the next sequence is
-already armed. Because the analysis is recomputed from the live tick list every
-sequence, a disconnect/reconnect cannot leave stale signal state; the trade definition
-also enables restart-on-error and the engine re-requests proposals every cycle.
-**Client settings (the only two numbers): `BaseStake` (default $1) and
-`MartingaleMultiplier` (default 2)** in Run-once-at-start. After a loss,
-`Stake = Stake × MartingaleMultiplier` on the recovery tier, max 3 runs per sequence.
-`TakeProfit = BaseStake ×3` and `StopLoss = BaseStake × (1 + M + M²)` (one full
-sequence at the client's own settings) are calculated automatically — no
-`RecoveryStake*` variables are listed. **Honest edge assessment:** Volatility digits
-are independent uniform draws, so no past-digit analysis (frequency, absence, trend)
-changes the next digit's odds, and martingale creates no edge — it reshapes outcomes
-(more small wins, occasional full-sequence loss) while expected value remains negative
-by the payout margin. The bots are transparent execution/risk tools, not predictive
-systems; cards say so explicitly.
+The gallery holds four fast bots, all on Volatility 100 (1s) 1-tick digit contracts,
+with **no waiting gates**: before-purchase reads nothing and buys the preset signal on
+the current tick (a trade on essentially every tick). The **analysis runs at every
+settlement — win or loss** (after-purchase): snapshot `Bot.getLastDigitList()` once into
+`Digits` (the interpreter awaits every tick-interface call, so the list is live data),
+then one loop tallies a trailing window and presets the next signal — trade options
+evaluate at cycle start, so the next run is already armed. Because the analysis is
+recomputed from the live tick list every settlement, a disconnect/reconnect cannot
+leave stale signal state; restart-on-error is enabled and proposals re-request every
+cycle. **Client settings (the only two numbers): `StartingStake` (default $1 = the
+run-1 stake before any multiplying) and `MartingaleMultiplier` (default 2)** in
+Run-once-at-start. After a loss, `Stake = Stake × MartingaleMultiplier` **with no step
+cap** (×2, ×4, ×8… past x4) and the bot re-analyses, until a win resets
+`RecoveryStep=0`/`Stake=StartingStake` or the session stop-loss stops the bot.
+`TakeProfit = StartingStake ×3` and `StopLoss = StartingStake ×31` (session risk
+budget) are calculated automatically. Internal variables are the bot's memory, never
+client-set: `ProfitBeforeTrade` (profit before the last trade — spots wins/losses),
+`SignalIsOver`/`SignalIsEven`/`SignalIsMatch` (the side/contract the analysis chose),
+`SignalBarrier`/`ChosenDigit` (the prediction fed to trade options), `RecoveryStep`
+(multiplications this sequence), plus the analysis counters. **Honest edge assessment:**
+Volatility digits are independent uniform draws, so no past-digit analysis (frequency,
+absence, trend, hot digit) changes the next digit's odds, and martingale creates no
+edge — it reshapes outcomes (more small wins, occasional stop-loss) while expected
+value remains negative by the payout margin. The bots are transparent execution/risk
+tools, not predictive systems; cards say so explicitly.
 
 - **FrequencyFade-60** — tallies the last 30 digits (high 5–9 / low 0–4) and **fades**
   the majority with an adaptive barrier: 21+ → Under 7 / Over 2 (70% tier), 18+ →
-  Under 6 / Over 3 (60% tier), balanced → fade the majority side. Recovery Over 5 /
-  Under 4 (40%, high payout) at `Stake × MartingaleMultiplier`.
+  Under 6 / Over 3 (60% tier). Per-loss re-analysis presets Over 5 / Under 4 (40%,
+  high payout) at `Stake × MartingaleMultiplier`.
 - **AbsentDigit-50** — counts every digit 0–9 over the last 30, finds the least
   frequent ("absent") digit (ties keep the smaller digit) and plays **its parity**
-  next (absent even → Digit Even, absent odd → Digit Odd). Recovery stays on the same
-  parity at `Stake × MartingaleMultiplier`.
+  next, re-scanned after every trade so the parity is never stuck on one side.
 - **TrendRide-70** — tallies only the last 10 digits and **rides** the majority:
   7+ → Over 2 / Under 7 (70% tier), weaker majority → Over 3 / Under 6 (60% tier),
   balanced → follow the final digit's half. Same Over 5 / Under 4 ×multiplier recovery.
+- **MatchDiff-30** — counts digits 0–9 over the last 30: a **hot** digit (5+ in the
+  window) is bet to **MATCH** next (DIGITMATCH on that digit, 10% hit chance, high
+  payout); otherwise the **absent** (least frequent) digit is bet to **DIFFER**
+  (DIGITDIFF, 90% hit chance, low payout). `ChosenDigit` feeds PREDICTION. Note Diff
+  wins are small, so a Diff recovery win may not cover the earlier loss.
 
 Still future work under this heading: DBots-style external Entry Points and
 Auto Scan coordination (scanner proposes entries; a runner wrapper starts

@@ -33,10 +33,11 @@ describe('LandingPage', () => {
         expect(screen.getByRole('heading', { name: 'FrequencyFade-60' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'AbsentDigit-50' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'TrendRide-70' })).toBeTruthy();
-        expect(screen.getAllByText(/BaseStake/).length).toBeGreaterThan(0);
+        expect(screen.getByRole('heading', { name: 'MatchDiff-30' })).toBeTruthy();
+        expect(screen.getAllByText(/StartingStake/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/last 30/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/max 3 runs/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/no waiting gates/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/keeps multiplying/i).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/waiting gates/i).length).toBeGreaterThan(0);
         expect(screen.queryByRole('heading', { name: 'Pythia' })).toBeNull();
     });
 
