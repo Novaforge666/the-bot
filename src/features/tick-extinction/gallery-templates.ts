@@ -238,7 +238,7 @@ const buildSentinelBefore = (): string => {
 };
 
 /** Preset the next primary side (alternating Over 0 / Under 9), reset level and stake to base. */
-const resetCycleXml = (prefix: string): string =>
+const resetCycleXml = (prefix: string, trailingXml?: string): string =>
     chainXml([
         setConstXml(`${prefix}_level`, 'v_level', 'RecoveryLevel', 0),
         setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
@@ -254,6 +254,9 @@ const resetCycleXml = (prefix: string): string =>
                 setConstXml(`${prefix}_barrier0`, 'v_barrier', 'Barrier', 0),
             ])
         ),
+        // NOTE: appended as a flat chain element — never chainXml() an already-chained
+        // string, or the trailing block lands as a second <next> on the chain's first block.
+        ...(trailingXml ? [trailingXml] : []),
     ]);
 
 /** Preset the recovery barrier for the side that just lost: Over keeps Over, Under keeps Under. */
@@ -278,7 +281,10 @@ const buildSentinelAfter = (): string => {
         presetRecoveryBarrierXml('b_rec2_barrier', 2, 7),
     ]);
 
-    const bustLoss = chainXml([resetCycleXml('b_bust_reset'), setConstXml('b_bust_cooldown', 'v_cooldown', 'Cooldown', 25)]);
+    const bustLoss = resetCycleXml(
+        'b_bust_reset',
+        setConstXml('b_bust_cooldown', 'v_cooldown', 'Cooldown', 25)
+    );
 
     const lossHandling = ifXml(
         'b_after_level0_if',

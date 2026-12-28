@@ -109,6 +109,13 @@ const auditSentinelXml = (xml: string): void => {
         .filter(Boolean) as string[];
     expect(new Set(ids).size).toBe(ids.length);
 
+    // At most one <next> per block, or Blockly's XML loader throws
+    // "Next statement is already connected" and the stack never loads.
+    Array.from(doc.getElementsByTagName('block')).forEach(el => {
+        const nextCount = elementChildren(el).filter(c => c.localName === 'next').length;
+        expect(nextCount).toBeLessThanOrEqual(1);
+    });
+
     // Variable integrity: everything referenced is declared; everything declared is initialized at start.
     const declared = new Map(
         Array.from(doc.getElementsByTagName('variable')).map(el => [el.getAttribute('id') || '', el.textContent || ''])
