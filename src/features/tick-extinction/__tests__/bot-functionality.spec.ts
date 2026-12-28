@@ -95,11 +95,25 @@ const valueNumberById = (doc: Document, id: string, valueName: string): number |
 
 const setNumberById = (doc: Document, id: string): number | null => valueNumberById(doc, id, 'VALUE');
 
+/** MULTIPLY factor (B operand) inside a variables_set block's value envelope, or null. */
+const mulFactorOfBlock = (block: Element | undefined): number | null => {
+    if (!block) return null;
+    const arith = Array.from(block.getElementsByTagName('block')).find(x => x.getAttribute('type') === 'math_arithmetic');
+    if (!arith || directField(arith, 'OP') !== 'MULTIPLY') return null;
+    const bValue = elementChildren(arith).find(c => c.localName === 'value' && c.getAttribute('name') === 'B');
+    const numBlock = Array.from(bValue?.getElementsByTagName('block') || []).find(x => x.getAttribute('type') === 'math_number');
+    const num = Number(directField(numBlock, 'NUM'));
+    return Number.isFinite(num) ? num : null;
+};
+
+const mulFactorBySetId = (doc: Document, setBlockId: string): number | null => mulFactorOfBlock(byIdAttr(doc, setBlockId));
+
 interface BotExpectation {
     tradeType: string;
     prediction: 'variable' | 'none';
     purchaseContracts: string[];
-    initVars: Record<string, number>;
+    variables: string[];
+    initLiterals: Record<string, number>;
 }
 
 const EXPECTED: Record<FreeBotKind, BotExpectation> = {
@@ -107,17 +121,26 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         tradeType: 'overunder',
         prediction: 'variable',
         purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
-        initVars: {
-            Stake: 1,
+        variables: [
+            'Stake',
+            'BaseStake',
+            'PrevTotal',
+            'TakeProfit',
+            'StopLoss',
+            'Barrier',
+            'NextIsOver',
+            'Digit',
+            'Attempt',
+            'Digits',
+            'Index',
+            'HighCount',
+            'LowCount',
+        ],
+        initLiterals: {
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 4,
             PrevTotal: 0,
-            TakeProfit: 3,
-            StopLoss: 7,
             Barrier: 3,
             NextIsOver: 1,
-            Digit: 0,
             Attempt: 0,
         },
     },
@@ -125,17 +148,26 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         tradeType: 'overunder',
         prediction: 'variable',
         purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
-        initVars: {
-            Stake: 1,
+        variables: [
+            'Stake',
+            'BaseStake',
+            'PrevTotal',
+            'TakeProfit',
+            'StopLoss',
+            'Barrier',
+            'NextIsOver',
+            'Digit',
+            'Attempt',
+            'Digits',
+            'Index',
+            'HighCount',
+            'LowCount',
+        ],
+        initLiterals: {
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 4,
             PrevTotal: 0,
-            TakeProfit: 3,
-            StopLoss: 7,
             Barrier: 2,
             NextIsOver: 1,
-            Digit: 0,
             Attempt: 0,
         },
     },
@@ -143,15 +175,23 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         tradeType: 'evenodd',
         prediction: 'none',
         purchaseContracts: ['DIGITEVEN', 'DIGITODD'],
-        initVars: {
-            Stake: 1,
+        variables: [
+            'Stake',
+            'BaseStake',
+            'PrevTotal',
+            'TakeProfit',
+            'StopLoss',
+            'Digit',
+            'Attempt',
+            'NextIsEven',
+            'Digits',
+            'Index',
+            'EvenCount',
+            'OddCount',
+        ],
+        initLiterals: {
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 4,
             PrevTotal: 0,
-            TakeProfit: 3,
-            StopLoss: 7,
-            Digit: 0,
             Attempt: 0,
             NextIsEven: 1,
         },
@@ -193,7 +233,7 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
             .filter(Boolean)
     );
     referenced.forEach(id => expect(declared.has(id)).toBe(true));
-    expect(new Set(declared.values())).toEqual(new Set(Object.keys(expected.initVars)));
+    expect(new Set(declared.values())).toEqual(new Set(expected.variables));
 
     const tradeDef = firstBlock(doc, 'trade_definition');
     expect(tradeDef).toBeDefined();
@@ -209,9 +249,20 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
             );
             initValues.set(name, Number(directField(numBlock, 'NUM')));
         });
-    Object.entries(expected.initVars).forEach(([name, value]) => {
+    Object.entries(expected.initLiterals).forEach(([name, value]) => {
         expect(initValues.get(name)).toBe(value);
     });
+
+    // ONE stake setting: BaseStake is the only stake literal; Stake copies it and the
+    // session guard is calculated (TakeProfit = BaseStake x3, StopLoss = BaseStake x7).
+    const initSetByVar = (name: string) =>
+        initBlocks.find(b => b.getAttribute('type') === 'variables_set' && directField(b, 'VAR') === name);
+    expect(mulFactorOfBlock(initSetByVar('TakeProfit'))).toBe(3);
+    expect(mulFactorOfBlock(initSetByVar('StopLoss'))).toBe(7);
+    const stakeInit = initSetByVar('Stake');
+    expect(
+        Array.from(stakeInit?.getElementsByTagName('block') || []).some(b => b.getAttribute('type') === 'variables_get')
+    ).toBe(true);
 
     // Trade definition chain: both sides of the category enabled on V100 (1s).
     expect(chainTypes(statementOf(tradeDef, 'TRADE_OPTIONS'))).toEqual([
@@ -268,8 +319,9 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
     expect(purchases.length).toBeGreaterThanOrEqual(2);
     expect(new Set(purchases.map(p => directField(p, 'PURCHASE_LIST')))).toEqual(new Set(expected.purchaseContracts));
 
-    // PrevTotal snapshot in before-purchase; the single last_digit read lives in after-purchase
-    // (speed: before-purchase buys the preset side immediately, no digit API read, no waiting gate).
+    // PrevTotal snapshot in before-purchase; NO digit/list read in before-purchase at all
+    // (it buys the preset side immediately). The last-20 analysis lives in after-purchase:
+    // zero last_digit blocks, lastDigitList snapshots only at sequence end.
     const before = firstBlock(doc, 'before_purchase')!;
     const beforeSets = Array.from(before.getElementsByTagName('block')).filter(
         b => b.getAttribute('type') === 'variables_set'
@@ -278,12 +330,16 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
         beforeSets.some(b => elementChildren(b).find(c => c.localName === 'field')?.textContent === 'PrevTotal')
     ).toBe(true);
     expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(false);
+    expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'lastDigitList')).toBe(false);
+    expect(blocksByType(doc, 'last_digit')).toHaveLength(0);
     const after = firstBlock(doc, 'after_purchase')!;
-    expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(true);
+    expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(false);
+    expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'lastDigitList')).toBe(true);
 
-    // Stakes are capped editable variables (Base/RecoveryStake1/RecoveryStake2): the x2 ladder is
-    // data set in Run-once-at-start, never a math_arithmetic multiplication in the run loop.
-    expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
+    // Stakes: ONE editable number (BaseStake). No RecoveryStake variables anywhere;
+    // the martingale ladder (x2/x4) and TP/SL are calculated via math_arithmetic.
+    expect(xml).not.toContain('RecoveryStake');
+    expect(blocksByType(doc, 'math_arithmetic').length).toBeGreaterThan(0);
 };
 
 describe('every gallery bot is functional', () => {
@@ -299,23 +355,32 @@ describe('every gallery bot is functional', () => {
         });
     });
 
-    it('every bot is no-wait: exactly ONE last_digit read (at settlement), no streak/cooldown vars', () => {
+    it('every bot is no-wait: zero last_digit reads, last-20 analysis at settlement only, no streak/cooldown/recovery-stake vars', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const doc = parseXml(getFreeBotTemplate(template.kind).xml);
-            expect(blocksByType(doc, 'last_digit')).toHaveLength(1);
+            expect(blocksByType(doc, 'last_digit')).toHaveLength(0);
+            // One list snapshot per sequence-end branch (win-end + bust-end).
+            expect(blocksByType(doc, 'lastDigitList')).toHaveLength(2);
+            expect(blocksByType(doc, 'controls_for')).toHaveLength(2);
             const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
             expect(varNames).toContain('Digit');
+            expect(varNames).toContain('Digits');
+            expect(varNames).toContain('Index');
             expect(varNames).not.toContain('Cooldown');
             expect(varNames).not.toContain('LowStreak');
             expect(varNames).not.toContain('HighStreak');
             expect(varNames).not.toContain('EvenStreak');
             expect(varNames).not.toContain('OddStreak');
-            expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
-            // Before-purchase buys immediately: no last_digit read there.
+            expect(varNames).not.toContain('RecoveryStake1');
+            expect(varNames).not.toContain('RecoveryStake2');
+            // Before-purchase buys immediately: no digit or list read there.
             const before = firstBlock(doc, 'before_purchase')!;
             expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
                 false
             );
+            expect(
+                Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'lastDigitList')
+            ).toBe(false);
         });
     });
 
@@ -334,41 +399,54 @@ describe('every gallery bot is functional', () => {
             expect(setNumberById(doc, 'b_win_end_attempt')).toBe(0);
             expect(byIdAttr(doc, `${prefix}rec1_stake`)).toBeDefined();
             expect(byIdAttr(doc, `${prefix}rec2_stake`)).toBeDefined();
+            // Martingale is calculated from the single BaseStake setting: x2 then x4.
+            expect(mulFactorBySetId(doc, `${prefix}rec1_stake`)).toBe(2);
+            expect(mulFactorBySetId(doc, `${prefix}rec2_stake`)).toBe(4);
         });
     });
 
-    it('Rebound-60 presets Over 3 / Under 6 against the settlement digit half, recovery Over 5 / Under 4', () => {
+    it('Rebound-60 analysis plays AGAINST the last-20 majority (Under 6 / Over 3), recovery Over 5 / Under 4', () => {
         const doc = parseXml(getFreeBotTemplate('rebound').xml);
-        expect(setNumberById(doc, 'b_win_end_signal_barrier_over')).toBe(3);
-        expect(setNumberById(doc, 'b_win_end_signal_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_win_end_analysis_high12_barrier')).toBe(6);
+        expect(setNumberById(doc, 'b_win_end_analysis_high12_next')).toBe(0);
+        expect(setNumberById(doc, 'b_win_end_analysis_low12_barrier')).toBe(3);
+        expect(setNumberById(doc, 'b_win_end_analysis_low12_next')).toBe(1);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
         expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_under')).toBe(4);
     });
 
-    it('Momentum-70 presets Over 2 / Under 7 with the settlement digit half, recovery Over 5 / Under 4', () => {
+    it('Momentum-70 analysis plays WITH the last-20 majority (Over 2 / Under 7), recovery Over 5 / Under 4', () => {
         const doc = parseXml(getFreeBotTemplate('momentum').xml);
-        expect(setNumberById(doc, 'b_win_end_signal_barrier_over')).toBe(2);
-        expect(setNumberById(doc, 'b_win_end_signal_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_win_end_analysis_high12_barrier')).toBe(2);
+        expect(setNumberById(doc, 'b_win_end_analysis_high12_next')).toBe(1);
+        expect(setNumberById(doc, 'b_win_end_analysis_low12_barrier')).toBe(7);
+        expect(setNumberById(doc, 'b_win_end_analysis_low12_next')).toBe(0);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
     });
 
-    it('ParityPulse-50 has no barrier and presets the opposite parity to the settlement digit', () => {
+    it('ParityPulse-50 has no barrier and presets the minority parity of the last 20', () => {
         const doc = parseXml(getFreeBotTemplate('paritypulse').xml);
         const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
         expect(varNames).not.toContain('Barrier');
         expect(varNames).toContain('NextIsEven');
-        expect(setNumberById(doc, 'b_win_end_signal_odd')).toBe(0);
-        expect(setNumberById(doc, 'b_win_end_signal_even')).toBe(1);
+        expect(setNumberById(doc, 'b_win_end_analysis_even12_nexteven')).toBe(0);
+        expect(setNumberById(doc, 'b_win_end_analysis_odd12_nexteven')).toBe(1);
     });
 
-    it('analysis reads last_digit at settlement to preset the next signal', () => {
+    it('analysis scans the last-20 digit list at settlement to preset the next signal', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const doc = parseXml(getFreeBotTemplate(template.kind).xml);
             const after = firstBlock(doc, 'after_purchase')!;
-            expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
+            expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'lastDigitList')).toBe(
+                true
+            );
+            expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'controls_for')).toBe(
+                true
+            );
+            expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'lists_getIndex')).toBe(
                 true
             );
         });

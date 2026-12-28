@@ -33,8 +33,9 @@ describe('LandingPage', () => {
         expect(screen.getByRole('heading', { name: 'Rebound-60' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Momentum-70' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'ParityPulse-50' })).toBeTruthy();
-        expect(screen.getAllByText(/RecoveryStake1/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/3 consecutive attempts/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/BaseStake/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/last 20/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/3 runs back-to-back/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/no waiting gates/).length).toBeGreaterThan(0);
         expect(screen.queryByRole('heading', { name: 'Pythia' })).toBeNull();
     });

@@ -40,15 +40,10 @@ describe('xml-analyzer', () => {
         expect(analysis.duration).toBe(1);
         expect(analysis.durationUnit).toBe('t');
         expect(analysis.vars).toMatchObject({
-            Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 4,
-            TakeProfit: 3,
-            StopLoss: 7,
+            PrevTotal: 0,
             Barrier: 3,
             NextIsOver: 1,
-            Digit: 0,
             Attempt: 0,
         });
         expect(analysis.vars).not.toHaveProperty('RecoveryLevel');
@@ -148,7 +143,7 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
         expect(SEED_BOT_XML).toContain('type="check_sell"');
         expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITOVER</field>');
         expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITUNDER</field>');
-        expect(analysis.vars).toMatchObject({ Stake: 1, BaseStake: 1, RecoveryStake1: 2, RecoveryStake2: 4, TakeProfit: 3, StopLoss: 7 });
+        expect(analysis.vars).toMatchObject({ BaseStake: 1, Barrier: 3, NextIsOver: 1 });
         expect(analysis.restartOnError).toBe(true);
     });
 
@@ -169,28 +164,25 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
 });
 
 describe('Rebound-60 3-run setup at Run-once-at-start', () => {
-    it('leads the gallery, with every stake editable at start', () => {
+    it('leads the gallery, with one stake setting at start (everything else calculated)', () => {
         expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
 
         const bot = getFreeBotTemplate('rebound');
         const analysis = analyzeStrategyXml(bot.xml);
         expect(bot.requiresEntryPoint).toBe(false);
         expect(analysis.vars).toMatchObject({
-            Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 4,
             PrevTotal: 0,
-            TakeProfit: 3,
-            StopLoss: 7,
             Barrier: 3,
             NextIsOver: 1,
-            Digit: 0,
             Attempt: 0,
         });
+        expect(analysis.vars).not.toHaveProperty('RecoveryStake1');
+        expect(analysis.vars).not.toHaveProperty('RecoveryStake2');
         expect(bot.xml).toContain('id="b_init_barrier"');
-        expect(bot.xml).toContain('id="b_init_rec1"');
-        expect(bot.xml).toContain('id="b_init_rec2"');
+        expect(bot.xml).toContain('id="b_init_base"');
+        expect(bot.xml).toContain('id="b_init_tp_mul"');
+        expect(bot.xml).not.toContain('RecoveryStake');
         expect(bot.xml).not.toContain('RecoveryLevel');
         expect(bot.xml).not.toContain('Cooldown');
         expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(false);
@@ -213,9 +205,11 @@ describe('Rebound-60 3-run setup at Run-once-at-start', () => {
 
     it('buys the preset side immediately (no waiting gate) and advances a 3-attempt sequence after a loss', () => {
         const xml = getFreeBotTemplate('rebound').xml;
-        expect(xml).toContain('type="last_digit"');
+        expect(xml).toContain('type="lastDigitList"');
+        expect(xml).not.toContain('type="last_digit"');
         expect(xml).not.toContain('LowStreak');
-        expect(xml).toContain('id="b_after_digit"');
+        expect(xml).toContain('id="b_win_end_analysis_digits"');
+        expect(xml).toContain('id="b_win_end_analysis_loop_for"');
         expect(xml).toContain('id="b_advance_rec1_attempt"');
         expect(xml).not.toContain('b_snapshot_digit');
         expect(xml).toContain('<field name="PURCHASE_LIST">');
