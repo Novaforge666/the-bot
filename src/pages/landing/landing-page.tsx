@@ -44,11 +44,11 @@ const FEATURES = [
     },
     {
         title: 'Analysis you can read',
-        text: 'Every bot states its exact legs up front — calculated streak direction, flat stakes, and no chase recovery — on its card, in your library, and in the Checks panel.',
+        text: 'Every bot states its exact legs up front — one analysed signal, three consecutive runs, capped ×2 recovery — on its card, in your library, and in the Checks panel.',
     },
     {
-        title: 'Flat stakes only',
-        text: 'Stake always resets to BaseStake — there is no martingale and no recovery ladder. After a loss the bot waits for a fresh signal; TP/SL limits live in Run-once-at-start and guard the session.',
+        title: 'Stakes your way',
+        text: 'BaseStake, RecoveryStake1 and RecoveryStake2 (default ×2, ×2) live in Run-once-at-start. A loss advances to the next run on a high-payout recovery contract; a win or third loss resets to BaseStake for a fresh signal. TP/SL guard the session.',
     },
     {
         title: 'One-click load',
@@ -58,7 +58,7 @@ const FEATURES = [
 
 const STEPS = [
     { title: '1 · Load a bot', text: 'Choose from three ready-made bots in the Free Bots gallery.' },
-    { title: '2 · Set your start values', text: 'BaseStake, barrier presets and TP/SL are plain set-blocks in Run-once-at-start — edit any number.' },
+    { title: '2 · Set your start values', text: 'BaseStake, the ×2 recovery stakes, barrier presets and TP/SL are plain set-blocks in Run-once-at-start — edit any number.' },
     { title: '3 · Run every tick', text: 'Press Run. Analysis and execution happen on every tick, with no added delay.' },
 ];
 

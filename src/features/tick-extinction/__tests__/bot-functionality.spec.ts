@@ -110,14 +110,17 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         initVars: {
             Stake: 1,
             BaseStake: 1,
+            RecoveryStake1: 2,
+            RecoveryStake2: 4,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 5,
+            StopLoss: 7,
             Barrier: 3,
             NextIsOver: 1,
             LowStreak: 0,
             HighStreak: 0,
-            Cooldown: 0,
+            Digit: 0,
+            Attempt: 0,
         },
     },
     momentum: {
@@ -127,14 +130,17 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         initVars: {
             Stake: 1,
             BaseStake: 1,
+            RecoveryStake1: 2,
+            RecoveryStake2: 4,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 5,
+            StopLoss: 7,
             Barrier: 2,
             NextIsOver: 1,
             LowStreak: 0,
             HighStreak: 0,
-            Cooldown: 0,
+            Digit: 0,
+            Attempt: 0,
         },
     },
     paritypulse: {
@@ -144,12 +150,16 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         initVars: {
             Stake: 1,
             BaseStake: 1,
+            RecoveryStake1: 2,
+            RecoveryStake2: 4,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 5,
+            StopLoss: 7,
             EvenStreak: 0,
             OddStreak: 0,
-            Cooldown: 0,
+            Digit: 0,
+            Attempt: 0,
+            NextIsEven: 1,
         },
     },
 };
@@ -274,7 +284,8 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
     ).toBe(true);
     expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(true);
 
-    // Recovery uses fixed payout-sized stakes, never a blind martingale multiplication.
+    // Stakes are capped editable variables (Base/RecoveryStake1/RecoveryStake2): the x2 ladder is
+    // data set in Run-once-at-start, never a math_arithmetic multiplication in the run loop.
     expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
 };
 
@@ -291,49 +302,61 @@ describe('every gallery bot is functional', () => {
         });
     });
 
-    it('every replacement bot is flat-stake: no recovery vars, no stake escalation', () => {
+    it('every bot reads last_digit ONCE per tick (Digit snapshot) with no cooldown waits', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const doc = parseXml(getFreeBotTemplate(template.kind).xml);
+            // One snapshot in before_purchase + one in after_purchase; all comparisons reuse Digit.
+            expect(blocksByType(doc, 'last_digit')).toHaveLength(2);
             const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
-            expect(varNames).not.toContain('RecoveryStake1');
-            expect(varNames).not.toContain('RecoveryStake2');
-            expect(varNames).not.toContain('RecoveryStake3');
-            expect(varNames).not.toContain('RecoveryLevel');
-            expect(varNames).not.toContain('Multiplier');
+            expect(varNames).toContain('Digit');
+            expect(varNames).not.toContain('Cooldown');
             expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
         });
     });
 
-    it('Rebound-60 presets Over 3 / Under 6 against the exit band', () => {
+    it('every bot runs a capped 3-attempt sequence: Attempt 0 -> 1 (x2) -> 2 (x2), then reset', () => {
+        const advancePrefix: Record<FreeBotKind, string> = {
+            rebound: 'b_advance_',
+            momentum: 'b_advance_',
+            paritypulse: 'b_',
+        };
+        FREE_BOT_TEMPLATES.forEach(template => {
+            const doc = parseXml(getFreeBotTemplate(template.kind).xml);
+            const prefix = advancePrefix[template.kind];
+            expect(setNumberById(doc, `${prefix}rec1_attempt`)).toBe(1);
+            expect(setNumberById(doc, `${prefix}rec2_attempt`)).toBe(2);
+            expect(setNumberById(doc, `${prefix}bust_end_attempt`)).toBe(0);
+            expect(setNumberById(doc, 'b_win_end_attempt')).toBe(0);
+            expect(byIdAttr(doc, `${prefix}rec1_stake`)).toBeDefined();
+            expect(byIdAttr(doc, `${prefix}rec2_stake`)).toBeDefined();
+        });
+    });
+
+    it('Rebound-60 presets Over 3 / Under 6 primary and Over 5 / Under 4 recovery', () => {
         const doc = parseXml(getFreeBotTemplate('rebound').xml);
-        expect(setNumberById(doc, 'b_win_preset_barrier_over')).toBe(3);
-        expect(setNumberById(doc, 'b_win_preset_barrier_under')).toBe(6);
-        expect(setNumberById(doc, 'b_loss_preset_barrier_over')).toBe(3);
-        expect(setNumberById(doc, 'b_loss_preset_barrier_under')).toBe(6);
-        expect(setNumberById(doc, 'b_win_cooldown')).toBe(3);
-        expect(setNumberById(doc, 'b_loss_cooldown')).toBe(10);
-        expect(byIdAttr(doc, 'b_win_stake')).toBeDefined();
-        expect(byIdAttr(doc, 'b_loss_stake')).toBeDefined();
+        expect(setNumberById(doc, 'b_win_end_primary_barrier_over')).toBe(3);
+        expect(setNumberById(doc, 'b_win_end_primary_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
+        expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
+        expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_over')).toBe(5);
+        expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_under')).toBe(4);
     });
 
-    it('Momentum-70 presets Over 2 / Under 7 with the exit band', () => {
+    it('Momentum-70 presets Over 2 / Under 7 primary and Over 5 / Under 4 recovery', () => {
         const doc = parseXml(getFreeBotTemplate('momentum').xml);
-        expect(setNumberById(doc, 'b_win_preset_barrier_over')).toBe(2);
-        expect(setNumberById(doc, 'b_win_preset_barrier_under')).toBe(7);
-        expect(setNumberById(doc, 'b_loss_preset_barrier_over')).toBe(2);
-        expect(setNumberById(doc, 'b_loss_preset_barrier_under')).toBe(7);
-        expect(setNumberById(doc, 'b_win_cooldown')).toBe(3);
-        expect(setNumberById(doc, 'b_loss_cooldown')).toBe(10);
+        expect(setNumberById(doc, 'b_win_end_primary_barrier_over')).toBe(2);
+        expect(setNumberById(doc, 'b_win_end_primary_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
+        expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
     });
 
-    it('ParityPulse-50 chooses Even/Odd dynamically with no barrier variable', () => {
+    it('ParityPulse-50 has no barrier, chooses parity at signal time and stays on it for recovery', () => {
         const doc = parseXml(getFreeBotTemplate('paritypulse').xml);
-        expect(Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent)).not.toContain('Barrier');
-        expect(Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent)).not.toContain('NextIsEven');
-        expect(setNumberById(doc, 'b_win_reset_cooldown')).toBe(3);
-        expect(setNumberById(doc, 'b_loss_reset_cooldown')).toBe(10);
-        expect(byIdAttr(doc, 'b_win_reset_stake')).toBeDefined();
-        expect(byIdAttr(doc, 'b_loss_reset_stake')).toBeDefined();
+        const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
+        expect(varNames).not.toContain('Barrier');
+        expect(varNames).toContain('NextIsEven');
+        expect(setNumberById(doc, 'b_parity_sig_odd_set')).toBe(0);
+        expect(setNumberById(doc, 'b_parity_sig_even_set')).toBe(1);
     });
 
     it('analysis inspects last_digit before buying', () => {

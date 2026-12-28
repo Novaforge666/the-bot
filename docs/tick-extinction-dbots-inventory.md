@@ -12,8 +12,8 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 
 | DBots activity (source) | Ported behaviour | Where |
 | --- | --- | --- |
-| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three flat-stake bots: Rebound-60, Momentum-70, ParityPulse-50 (the previous Sentinel/Bastion/Pendulum/Weaver set was deleted at user request for low payouts, escalating recovery stakes, and unclear direction). Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at purchase time | `src/features/tick-extinction/gallery-templates.ts` |
-| Bundled bot `rebound60_bot.xml` (1HZ100V, 1 tick, flat-stake reversion vars) | `SEED_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_rebound60`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
+| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three simple 3-run bots: Rebound-60, Momentum-70, ParityPulse-50. One analysed signal, then up to 3 consecutive attempts (no re-analysis, no cooldowns) with capped ×2 recovery stakes on a high-payout tier. Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at signal time. Execution-speed fix: `last_digit` is read once per tick into `Digit` and reused by every comparison (previously up to 10 API reads/tick) | `src/features/tick-extinction/gallery-templates.ts` |
+| Bundled bot `rebound60_bot.xml` (1HZ100V, 1 tick, 3-run reversion vars) | `SEED_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_rebound60`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
 | `DBots.add()` — busy guard, 2 MB limit, name cleaning, whitespace-normalized dedupe, unshift + cap (40), select + toast | `TickExtinctionLibraryStore.addXml` with same guards; cap 40; persisted under `tick-extinction.library.v1` | `library-store.ts` |
 | `readFile()` import — size/XML-type rejection | `importFile()` (with `FileReader` fallback where `File.text()` is unavailable) | `library-store.ts` |
 | `addTemplate()` — reuses existing gallery record, never duplicates | `addTemplateXml()` keyed by `galleryKind` | `library-store.ts` |
@@ -45,29 +45,30 @@ reason surface. Reuse `run-panel-store` flags (`is_running`,
 
 ## Phase 3 — Standalone analysis bots (shipped); Load-in-Builder flow
 
-The gallery holds three replacement bots, all on Volatility 100 (1s) 1-tick digit
-contracts, all flat-stake (Stake always resets to BaseStake; no recovery ladder, no
-martingale, no stake escalation). Over/Under bots use the preset-in-after-purchase
-pattern (trade options evaluate at cycle start, so `Barrier`/side for the next cycle
-are set in after-purchase from the settlement exit digit; before-purchase updates
-streak counters and decides when to fire). ParityPulse chooses its contract at
-purchase time (no barrier). All stakes and TP/SL limits are editable in
-Run-once-at-start; gallery cards load straight into Bot Builder
-(`loadTemplateToBuilder`). Base probabilities below are for independent uniform digits
-— the streak filters gate timing only and do not create an edge; live Deriv payouts
-are shown at purchase and are not guaranteed.
+The gallery holds three simple 3-run bots, all on Volatility 100 (1s) 1-tick digit
+contracts. One analysed signal starts a sequence of up to 3 consecutive attempts with
+no re-analysis and no cooldown waits; a loss advances the attempt with a ×2 stake
+(`RecoveryStake1`, then `RecoveryStake2`, both editable set-blocks in
+Run-once-at-start), any win (or a third straight loss) resets to `BaseStake` and a
+fresh signal. Execution speed: before-purchase reads `last_digit` once per tick into
+`Digit` and every streak/parity comparison reuses that variable (one API read per
+tick instead of up to 10), and there are no cooldown counters — recovery runs fire on
+the next tick. Over/Under side+barrier are preset in after-purchase (trade options
+evaluate at cycle start); parity direction is chosen at signal time and stored in
+`NextIsEven`. Base probabilities below are for independent uniform digits — the signal
+gate times entries only; live Deriv payouts are shown at purchase and are not
+guaranteed. Default session guard +$3/−$7 equals one full $1+$2+$4 sequence.
 
-- **Rebound-60** — calculated reversion (Digit Over 3 / Under 6, 60% base tier, better
-  payout than a 90% shell): presets against the exit band (low exit → Over 3, high
-  exit → Under 6) and buys only after 3 consecutive digits in the preset side's losing
-  band (`LowStreak`/`HighStreak`). Loss → base stake + 10-tick cooldown for a fresh
-  signal; win → 3-tick cooldown. +$3/−$5.
-- **Momentum-70** — calculated trend (Digit Over 2 / Under 7, 70% base tier): presets
-  WITH the exit band (high exit → Over 2, low exit → Under 7) and buys only after 3
-  consecutive digits in the trend band. Same flat-stake recovery rule and +$3/−$5 guard.
-- **ParityPulse-50** — calculated counter-parity (Digit Even/Odd, 50% base tier, high
-  payout tier): after 4 consecutive evens buys Digit Odd; after 4 consecutive odds buys
-  Digit Even. Same flat-stake recovery rule and +$3/−$5 guard.
+- **Rebound-60** — reversion signal (Digit Over 3 / Under 6, 60% tier): presets against
+  the streak state (low streak → Over 3, high streak → Under 6), buys Run 1 after 3
+  consecutive digits in the losing band. Recovery runs 2–3 switch to the high-payout
+  tier Over 5 / Under 4 (40%) at ×2, ×2 stakes.
+- **Momentum-70** — trend signal (Digit Over 2 / Under 7, 70% tier): presets WITH the
+  streak state (high streak → Over 2, low streak → Under 7), buys Run 1 after 3
+  consecutive trend digits. Same Over 5 / Under 4 ×2 recovery.
+- **ParityPulse-50** — counter-parity signal (Digit Even/Odd, 50% tier, high payout):
+  after 4 consecutive evens the signal is Digit Odd (and vice versa). Recovery runs
+  stay on the same high-payout parity at ×2, ×2 stakes.
 
 Still future work under this heading: DBots-style external Entry Points and
 Auto Scan coordination (scanner proposes entries; a runner wrapper starts
