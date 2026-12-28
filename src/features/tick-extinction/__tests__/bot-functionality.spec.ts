@@ -103,54 +103,33 @@ interface BotExpectation {
 }
 
 const EXPECTED: Record<FreeBotKind, BotExpectation> = {
-    sentinel: {
+    rebound: {
         tradeType: 'overunder',
         prediction: 'variable',
         purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
         initVars: {
             Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 8.86,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 12,
-            RecoveryLevel: 0,
-            Barrier: 0,
-            NextIsOver: 1,
-            TicksSinceExtreme: 0,
-            Cooldown: 0,
-        },
-    },
-    bastion: {
-        tradeType: 'overunder',
-        prediction: 'variable',
-        purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
-        initVars: {
-            Stake: 1,
-            BaseStake: 1,
-            PrevTotal: 0,
-            TakeProfit: 2,
             StopLoss: 5,
-            Barrier: 0,
+            Barrier: 3,
             NextIsOver: 1,
-            TicksSinceExtreme: 0,
+            LowStreak: 0,
+            HighStreak: 0,
             Cooldown: 0,
         },
     },
-    pendulum: {
+    momentum: {
         tradeType: 'overunder',
         prediction: 'variable',
         purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
         initVars: {
             Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 14.09,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 18,
-            RecoveryLevel: 0,
+            StopLoss: 5,
             Barrier: 2,
             NextIsOver: 1,
             LowStreak: 0,
@@ -158,21 +137,16 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
             Cooldown: 0,
         },
     },
-    weaver: {
+    paritypulse: {
         tradeType: 'evenodd',
         prediction: 'none',
         purchaseContracts: ['DIGITEVEN', 'DIGITODD'],
         initVars: {
             Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2.18,
-            RecoveryStake2: 4.74,
-            RecoveryStake3: 10.32,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 20,
-            RecoveryLevel: 0,
-            NextIsEven: 1,
+            StopLoss: 5,
             EvenStreak: 0,
             OddStreak: 0,
             Cooldown: 0,
@@ -305,9 +279,9 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
 };
 
 describe('every gallery bot is functional', () => {
-    it('the gallery contains Sentinel-90, Bastion-90, Pendulum-70 and Weaver-50', () => {
-        expect(FREE_BOT_TEMPLATES.map(t => t.kind)).toEqual(['sentinel', 'bastion', 'pendulum', 'weaver']);
-        expect(FREE_BOT_TEMPLATES.map(t => t.name)).toEqual(['Sentinel-90', 'Bastion-90', 'Pendulum-70', 'Weaver-50']);
+    it('the gallery contains Rebound-60, Momentum-70 and ParityPulse-50', () => {
+        expect(FREE_BOT_TEMPLATES.map(t => t.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
+        expect(FREE_BOT_TEMPLATES.map(t => t.name)).toEqual(['Rebound-60', 'Momentum-70', 'ParityPulse-50']);
     });
 
     FREE_BOT_TEMPLATES.forEach(template => {
@@ -317,44 +291,49 @@ describe('every gallery bot is functional', () => {
         });
     });
 
-    it('Sentinel-90 presets its recovery barriers and bust cooldown', () => {
-        const doc = parseXml(getFreeBotTemplate('sentinel').xml);
-        expect(setNumberById(doc, 'b_rec1_barrier_over')).toBe(3);
-        expect(setNumberById(doc, 'b_rec1_barrier_under')).toBe(6);
-        expect(setNumberById(doc, 'b_rec2_barrier_over')).toBe(2);
-        expect(setNumberById(doc, 'b_rec2_barrier_under')).toBe(7);
-        expect(setNumberById(doc, 'b_win_reset_toggle_barrier9')).toBe(9);
-        expect(setNumberById(doc, 'b_win_reset_toggle_barrier0')).toBe(0);
-        expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
+    it('every replacement bot is flat-stake: no recovery vars, no stake escalation', () => {
+        FREE_BOT_TEMPLATES.forEach(template => {
+            const doc = parseXml(getFreeBotTemplate(template.kind).xml);
+            const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
+            expect(varNames).not.toContain('RecoveryStake1');
+            expect(varNames).not.toContain('RecoveryStake2');
+            expect(varNames).not.toContain('RecoveryStake3');
+            expect(varNames).not.toContain('RecoveryLevel');
+            expect(varNames).not.toContain('Multiplier');
+            expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
+        });
     });
 
-    it('Bastion-90 has no recovery vars and a stricter spacing gate', () => {
-        const doc = parseXml(getFreeBotTemplate('bastion').xml);
-        expect(Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent)).not.toContain(
-            'RecoveryStake1'
-        );
-        expect(valueNumberById(doc, 'b_cmp_gate_since', 'B')).toBe(3);
+    it('Rebound-60 presets Over 3 / Under 6 against the exit band', () => {
+        const doc = parseXml(getFreeBotTemplate('rebound').xml);
+        expect(setNumberById(doc, 'b_win_preset_barrier_over')).toBe(3);
+        expect(setNumberById(doc, 'b_win_preset_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_loss_preset_barrier_over')).toBe(3);
+        expect(setNumberById(doc, 'b_loss_preset_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_win_cooldown')).toBe(3);
+        expect(setNumberById(doc, 'b_loss_cooldown')).toBe(10);
+        expect(byIdAttr(doc, 'b_win_stake')).toBeDefined();
+        expect(byIdAttr(doc, 'b_loss_stake')).toBeDefined();
+    });
+
+    it('Momentum-70 presets Over 2 / Under 7 with the exit band', () => {
+        const doc = parseXml(getFreeBotTemplate('momentum').xml);
+        expect(setNumberById(doc, 'b_win_preset_barrier_over')).toBe(2);
+        expect(setNumberById(doc, 'b_win_preset_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_loss_preset_barrier_over')).toBe(2);
+        expect(setNumberById(doc, 'b_loss_preset_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_win_cooldown')).toBe(3);
         expect(setNumberById(doc, 'b_loss_cooldown')).toBe(10);
     });
 
-    it('Pendulum-70 presets band barriers 2/7 primary, 3/6 then 1/8 recovery', () => {
-        const doc = parseXml(getFreeBotTemplate('pendulum').xml);
-        expect(setNumberById(doc, 'b_win_band_barrier_over')).toBe(2);
-        expect(setNumberById(doc, 'b_win_band_barrier_under')).toBe(7);
-        expect(setNumberById(doc, 'b_rec1_barrier_over')).toBe(3);
-        expect(setNumberById(doc, 'b_rec1_barrier_under')).toBe(6);
-        expect(setNumberById(doc, 'b_rec2_barrier_over')).toBe(1);
-        expect(setNumberById(doc, 'b_rec2_barrier_under')).toBe(8);
-        expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
-    });
-
-    it('Weaver-50 climbs three payout-sized parity recovery stakes then busts', () => {
-        const doc = parseXml(getFreeBotTemplate('weaver').xml);
-        expect(setNumberById(doc, 'b_rec1_level')).toBe(1);
-        expect(setNumberById(doc, 'b_rec2_level')).toBe(2);
-        expect(setNumberById(doc, 'b_rec3_level')).toBe(3);
-        expect(setNumberById(doc, 'b_bust_cooldown')).toBe(25);
-        expect(byIdAttr(doc, 'b_bust_reset_level')).toBeDefined();
+    it('ParityPulse-50 chooses Even/Odd dynamically with no barrier variable', () => {
+        const doc = parseXml(getFreeBotTemplate('paritypulse').xml);
+        expect(Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent)).not.toContain('Barrier');
+        expect(Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent)).not.toContain('NextIsEven');
+        expect(setNumberById(doc, 'b_win_reset_cooldown')).toBe(3);
+        expect(setNumberById(doc, 'b_loss_reset_cooldown')).toBe(10);
+        expect(byIdAttr(doc, 'b_win_reset_stake')).toBeDefined();
+        expect(byIdAttr(doc, 'b_loss_reset_stake')).toBeDefined();
     });
 
     it('analysis inspects last_digit before buying', () => {

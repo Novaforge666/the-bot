@@ -1,4 +1,4 @@
-export type FreeBotKind = 'sentinel' | 'bastion' | 'pendulum' | 'weaver';
+export type FreeBotKind = 'rebound' | 'momentum' | 'paritypulse';
 
 export interface FreeBotTemplateMeta {
     kind: FreeBotKind;
@@ -31,13 +31,13 @@ export interface GeneratedFreeBotTemplate {
 
 export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
     {
-        kind: 'sentinel',
-        glyph: '⬢',
-        name: 'Sentinel-90',
-        epithet: 'The 90% Shell',
+        kind: 'rebound',
+        glyph: '↩',
+        name: 'Rebound-60',
+        epithet: 'The Flat Reversion',
         description:
-            'Analysis: a 90%-probability shell plus contract-switch recovery on Volatility 100 (1s). Primary leg buys Digit Over 0 / Under 9 (alternating sides) only when the last digit is 3–7 and no 0/9 printed in the last 2 ticks. A primary loss switches contract class instead of doubling: Recovery 1 buys Digit Over 3 / Under 6 at RecoveryStake1 ($2), Recovery 2 buys Digit Over 2 / Under 7 at RecoveryStake2 ($8.86). Any win completes the cycle and resets to BaseStake; three straight losses bust the cycle, cool down 25 ticks, and reset. Simulated cycle completion 98.8% at example payouts (Over 0 +10%, Over 3 +55%, Over 2 +35%) — the barrier and next contract are preset per leg in after-purchase, and every stake lives in Run-once-at-start. Stops at +$3 / −$12 overall. Demo-test first: past ticks do not change the 90/60/70 base probabilities on independent digits.',
-        fileName: 'sentinel90_bot.xml',
+            'Analysis: calculated reversion on Volatility 100 (1s). It tracks consecutive low digits (0–2) and high digits (7–9). After each settlement it presets the next contract against the exit band — a low exit presets Digit Over 3, a high exit presets Digit Under 6 — and it only buys after 3 consecutive digits in the losing band for that preset side. Over 3 / Under 6 is a 60% base-probability tier with a better payout than a 90% shell; the live Deriv payout is shown at purchase and is not guaranteed. Stake is always flat BaseStake ($1 default, editable in Run-once-at-start): there is NO recovery ladder and NO stake escalation. A loss resets to base stake and waits 10 ticks for a fresh signal; a win waits 3 ticks. Session guard in Run-once-at-start: take profit +$3 / stop loss −$5. Demo-test first: on independent digits the streak filter gates timing, it does not change the 60% base probability.',
+        fileName: 'rebound60_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER / DIGITUNDER',
         tradeTypeCategory: 'digits',
@@ -45,16 +45,16 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         barrier: null,
         duration: 1,
         requiresEntryPoint: false,
-        signalKind: 'sentinel',
+        signalKind: 'rebound',
     },
     {
-        kind: 'bastion',
-        glyph: '⬣',
-        name: 'Bastion-90',
-        epithet: 'The Flat Shell',
+        kind: 'momentum',
+        glyph: '➜',
+        name: 'Momentum-70',
+        epithet: 'The Flat Trend',
         description:
-            'Analysis: the safest of the four — a flat 90%-probability shell with NO recovery ladder. Buys Digit Over 0 / Under 9 (alternating sides) on Volatility 100 (1s) only when the last digit is 4–6 and no 0/9 printed in the last 3 ticks. A loss simply resets to BaseStake, flips to the other shell side and cools down 10 ticks; max loss per trade is the stake itself, so there is no martingale tail. Wins and losses both just continue at $1. Stops at +$2 / −$5 overall. Raw win probability 90% per trade; demo-test first.',
-        fileName: 'bastion90_bot.xml',
+            'Analysis: calculated trend-following on Volatility 100 (1s). It tracks consecutive high digits (7–9) and low digits (0–2). After each settlement it presets WITH the exit band — a high exit presets Digit Over 2, a low exit presets Digit Under 7 — and it only buys after 3 consecutive digits in the trend band for that preset side. Over 2 / Under 7 is a 70% base-probability tier with a better payout than a 90% shell; the live Deriv payout is shown at purchase and is not guaranteed. Stake is always flat BaseStake ($1 default, editable in Run-once-at-start): there is NO recovery ladder and NO stake escalation. A loss resets to base stake and waits 10 ticks for a fresh signal; a win waits 3 ticks. Session guard in Run-once-at-start: take profit +$3 / stop loss −$5. Demo-test first: on independent digits the streak filter gates timing, it does not change the 70% base probability.',
+        fileName: 'momentum70_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER / DIGITUNDER',
         tradeTypeCategory: 'digits',
@@ -62,33 +62,16 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         barrier: null,
         duration: 1,
         requiresEntryPoint: false,
-        signalKind: 'bastion',
+        signalKind: 'momentum',
     },
     {
-        kind: 'pendulum',
-        glyph: '◐',
-        name: 'Pendulum-70',
-        epithet: 'The Band Balancer',
-        description:
-            'Analysis: band mean-reversion on Volatility 100 (1s). After each settlement it presets the side against the exit band — exit digit 0–2 presets Digit Over 2 next, exit 7–9 presets Digit Under 7 (70% base probability) — then buys only after 2 consecutive digits in the losing band (≤2 for Over, ≥7 for Under). Recovery switches contract class: Over 3 / Under 6 at RecoveryStake1 ($2), then Over 1 / Under 8 at RecoveryStake2 ($14.09). Any win resets and re-presets from the new exit digit; three straight losses bust the cycle, cool down 25 ticks, and reset. Simulated cycle completion 97.6% at example payouts (Over 2 +35%, Over 3 +55%, Over 1 +22% assumed) — demo-test first.',
-        fileName: 'pendulum70_bot.xml',
-        symbol: '1HZ100V',
-        contract: 'DIGITOVER / DIGITUNDER',
-        tradeTypeCategory: 'digits',
-        tradeType: 'overunder',
-        barrier: null,
-        duration: 1,
-        requiresEntryPoint: false,
-        signalKind: 'pendulum',
-    },
-    {
-        kind: 'weaver',
+        kind: 'paritypulse',
         glyph: '⇄',
-        name: 'Weaver-50',
-        epithet: 'The Parity Loom',
+        name: 'ParityPulse-50',
+        epithet: 'The Counter-Parity',
         description:
-            'Analysis: parity streaks on Volatility 100 (1s). It presets the opposite parity to each settlement’s exit digit, then waits for 3 consecutive digits of the preset parity (EvenStreak / OddStreak counters) before buying Digit Even / Digit Odd (50% base probability, ~85% payout at example pricing). Recovery stays on parity with payout-sized stakes: RecoveryStake1 $2.18, then RecoveryStake2 $4.74, then RecoveryStake3 $10.32. Any win resets and re-presets from the new exit digit; four straight losses bust the cycle, cool down 25 ticks, and reset. Simulated cycle completion 93.8% at an 85% payout — demo-test first; this one trades least often and needs the largest buffer (stop-loss −$20).',
-        fileName: 'weaver50_bot.xml',
+            'Analysis: calculated counter-parity on Volatility 100 (1s). It tracks consecutive even and odd digits and chooses the contract at purchase time — after 4 consecutive even digits it buys Digit Odd; after 4 consecutive odd digits it buys Digit Even. Digit Even/Odd is a 50% base-probability tier with a high payout tier (live Deriv payout is shown at purchase and is not guaranteed), so a single win is worth materially more than a 90%-shell win. Stake is always flat BaseStake ($1 default, editable in Run-once-at-start): there is NO recovery ladder and NO stake escalation. A loss resets to base stake and waits 10 ticks for a fresh 4-digit parity streak; a win waits 3 ticks. Session guard in Run-once-at-start: take profit +$3 / stop loss −$5. Demo-test first: on independent digits the streak filter gates timing, it does not change the 50% base probability.',
+        fileName: 'paritypulse50_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITEVEN / DIGITODD',
         tradeTypeCategory: 'digits',
@@ -96,7 +79,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         barrier: null,
         duration: 1,
         requiresEntryPoint: false,
-        signalKind: 'weaver',
+        signalKind: 'paritypulse',
     },
 ];
 
@@ -126,9 +109,6 @@ const varGetXml = (id: string, name: string): string =>
 
 const compareXml = (op: string, a: string, b: string, id: string): string =>
     `<block type="logic_compare" id="${id}"><field name="OP">${op}</field><value name="A">${a}</value><value name="B">${b}</value></block>`;
-
-const logicXml = (op: 'AND' | 'OR', a: string, b: string, id: string): string =>
-    `<block type="logic_operation" id="${id}"><field name="OP">${op}</field><value name="A">${a}</value><value name="B">${b}</value></block>`;
 
 const setVarXml = (blockId: string, varId: string, varName: string, valueXml: string): string =>
     `<block type="variables_set" id="${blockId}"><field name="VAR" id="${varId}">${varName}</field><value name="VALUE">${valueXml}</value></block>`;
@@ -160,7 +140,7 @@ const gteVarXml = (varId: string, varName: string, value: number, id: string): s
 const digitCompareXml = (op: string, digit: number, id: string): string =>
     compareXml(op, '<block type="last_digit"></block>', numXml(digit), id);
 
-/** Digits with the given parity as an OR chain (no modulo block is registered). */
+/** Digits with the given parity as an OR chain (no modulo block is used, keeping the XML dependency-free). */
 const parityConditionXml = (prefix: string, digits: number[]): string =>
     digits.reduce<string>((acc, digit, index) => {
         const eq = digitCompareXml('EQ', digit, `${prefix}_eq_${digit}`);
@@ -201,15 +181,6 @@ const DURING_PURCHASE_BLOCK = `<block type="during_purchase" id="b_during" delet
 // Shared before-purchase fragments
 // ---------------------------------------------------------------------------
 
-/** Ticks since the last 0 or 9 printed (Sentinel/Bastion shell gate). */
-const extremeCounterXml = (): string =>
-    ifXml(
-        'b_if_extreme',
-        logicXml('OR', digitCompareXml('EQ', 0, 'b_cmp_d0'), digitCompareXml('EQ', 9, 'b_cmp_d9'), 'b_extreme_or'),
-        setConstXml('b_since_reset', 'v_sinceext', 'TicksSinceExtreme', 0),
-        changeXml('b_since_inc', 'v_sinceext', 'TicksSinceExtreme', 1)
-    );
-
 const cooldownTickXml = (): string =>
     ifXml(
         'b_if_cooldown',
@@ -226,22 +197,6 @@ const streakCounterXml = (prefix: string, varId: string, varName: string, condit
         setConstXml(`${prefix}_reset`, varId, varName, 0)
     );
 
-const overUnderPurchaseXml = (prefix: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
-        purchaseXml('DIGITOVER', `${prefix}_over`),
-        purchaseXml('DIGITUNDER', `${prefix}_under`)
-    );
-
-const parityPurchaseXml = (prefix: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        eqVarXml('v_nexteven', 'NextIsEven', 1, `${prefix}_cmp`),
-        purchaseXml('DIGITEVEN', `${prefix}_even`),
-        purchaseXml('DIGITODD', `${prefix}_odd`)
-    );
-
 // ---------------------------------------------------------------------------
 // Shared after-purchase fragments
 // ---------------------------------------------------------------------------
@@ -249,37 +204,11 @@ const parityPurchaseXml = (prefix: string): string =>
 const lostConditionXml = (id: string): string =>
     compareXml('LT', '<block type="total_profit"></block>', varGetXml('v_prevtotal', 'PrevTotal'), id);
 
-/** Toggle the shell side for the next primary: Over 0 (barrier 0) <-> Under 9 (barrier 9). */
-const togglePrimaryXml = (prefix: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
-        chainXml([
-            setConstXml(`${prefix}_off`, 'v_nextover', 'NextIsOver', 0),
-            setConstXml(`${prefix}_barrier9`, 'v_barrier', 'Barrier', 9),
-        ]),
-        chainXml([
-            setConstXml(`${prefix}_on`, 'v_nextover', 'NextIsOver', 1),
-            setConstXml(`${prefix}_barrier0`, 'v_barrier', 'Barrier', 0),
-        ])
-    );
-
-/** Preset the recovery barrier for the side that just lost: Over keeps Over, Under keeps Under. */
-const presetRecoveryBarrierXml = (prefix: string, overBarrier: number, underBarrier: number): string =>
-    ifXml(
-        `${prefix}_if`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
-        setConstXml(`${prefix}_over`, 'v_barrier', 'Barrier', overBarrier),
-        setConstXml(`${prefix}_under`, 'v_barrier', 'Barrier', underBarrier)
-    );
-
-/** Reset to a fresh primary cycle (level 0, base stake) with the next primary preset as a flat trailing chain element. */
-const resetCycleXml = (prefix: string, presetXml: string, trailingXml?: string): string =>
+/** Flat reset used by every replacement bot: stake never escalates after a loss. */
+const flatStakeResetXml = (prefix: string, cooldown: number): string =>
     chainXml([
-        setConstXml(`${prefix}_level`, 'v_level', 'RecoveryLevel', 0),
         setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        presetXml,
-        ...(trailingXml ? [trailingXml] : []),
+        setConstXml(`${prefix}_cooldown`, 'v_cooldown', 'Cooldown', cooldown),
     ]);
 
 // ---------------------------------------------------------------------------
@@ -316,298 +245,43 @@ const afterBlockXml = (stack: string): string =>
     `<block type="after_purchase" id="b_after" deletable="false" x="720" y="248"><statement name="AFTERPURCHASE_STACK">${stack}</statement></block>`;
 
 // ---------------------------------------------------------------------------
-// Sentinel-90 (90% shell + contract-switch recovery)
+// Shared Over/Under head and streak counters
 // ---------------------------------------------------------------------------
 
-const SENTINEL_COMMENT =
-    'Sentinel-90: Volatility 100 (1s) 1-tick digit shell + contract-switch recovery. Analysis: the primary leg buys Digit Over 0 / Digit Under 9 (90% base probability, alternating sides preset in after-purchase) only when the last digit is 3-7, no 0/9 printed in the last 2 ticks (TicksSinceExtreme >= 2), and Cooldown is 0. Recovery: a primary loss presets Barrier 3 (Over) / 6 (Under) with RecoveryStake1; a second loss presets Barrier 2 (Over) / 7 (Under) with RecoveryStake2; any win completes the cycle and resets level, stake and the alternating primary side. Three straight losses bust the cycle: reset to base, Cooldown 25 ticks. The Barrier variable feeds PREDICTION and is preset in after-purchase for the next cycle, because trade options are evaluated at cycle start. All stakes and limits (+$3 TP / -$12 SL) are editable in Run-once-at-start. Base probabilities on independent uniform digits: primary 90%, recovery legs 60% then 70%; filters gate timing only.';
+const overUnderVariables: Array<[id: string, name: string]> = [
+    ['v_stake', 'Stake'],
+    ['v_base', 'BaseStake'],
+    ['v_prevtotal', 'PrevTotal'],
+    ['v_tp', 'TakeProfit'],
+    ['v_sl', 'StopLoss'],
+    ['v_barrier', 'Barrier'],
+    ['v_nextover', 'NextIsOver'],
+    ['v_lowstreak', 'LowStreak'],
+    ['v_highstreak', 'HighStreak'],
+    ['v_cooldown', 'Cooldown'],
+];
 
-const buildSentinelHead = (): string =>
-    buildHead({
-        comment: SENTINEL_COMMENT,
-        tradeType: 'overunder',
-        prediction: 'variable',
-        variables: [
-            ['v_stake', 'Stake'],
-            ['v_base', 'BaseStake'],
-            ['v_rec1', 'RecoveryStake1'],
-            ['v_rec2', 'RecoveryStake2'],
-            ['v_prevtotal', 'PrevTotal'],
-            ['v_tp', 'TakeProfit'],
-            ['v_sl', 'StopLoss'],
-            ['v_level', 'RecoveryLevel'],
-            ['v_barrier', 'Barrier'],
-            ['v_nextover', 'NextIsOver'],
-            ['v_sinceext', 'TicksSinceExtreme'],
-            ['v_cooldown', 'Cooldown'],
-        ],
-        initVars: [
-            { id: 'v_stake', name: 'Stake', value: 1, blockId: 'b_init_stake' },
-            { id: 'v_base', name: 'BaseStake', value: 1, blockId: 'b_init_base' },
-            { id: 'v_rec1', name: 'RecoveryStake1', value: 2, blockId: 'b_init_rec1' },
-            { id: 'v_rec2', name: 'RecoveryStake2', value: 8.86, blockId: 'b_init_rec2' },
-            { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
-            { id: 'v_tp', name: 'TakeProfit', value: 3, blockId: 'b_init_tp' },
-            { id: 'v_sl', name: 'StopLoss', value: 12, blockId: 'b_init_sl' },
-            { id: 'v_level', name: 'RecoveryLevel', value: 0, blockId: 'b_init_level' },
-            { id: 'v_barrier', name: 'Barrier', value: 0, blockId: 'b_init_barrier' },
-            { id: 'v_nextover', name: 'NextIsOver', value: 1, blockId: 'b_init_nextover' },
-            { id: 'v_sinceext', name: 'TicksSinceExtreme', value: 0, blockId: 'b_init_sinceext' },
-            { id: 'v_cooldown', name: 'Cooldown', value: 0, blockId: 'b_init_cooldown' },
-        ],
-    });
+const overUnderInitVars = (barrier: number) => [
+    { id: 'v_stake', name: 'Stake', value: 1, blockId: 'b_init_stake' },
+    { id: 'v_base', name: 'BaseStake', value: 1, blockId: 'b_init_base' },
+    { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
+    { id: 'v_tp', name: 'TakeProfit', value: 3, blockId: 'b_init_tp' },
+    { id: 'v_sl', name: 'StopLoss', value: 5, blockId: 'b_init_sl' },
+    { id: 'v_barrier', name: 'Barrier', value: barrier, blockId: 'b_init_barrier' },
+    { id: 'v_nextover', name: 'NextIsOver', value: 1, blockId: 'b_init_nextover' },
+    { id: 'v_lowstreak', name: 'LowStreak', value: 0, blockId: 'b_init_lowstreak' },
+    { id: 'v_highstreak', name: 'HighStreak', value: 0, blockId: 'b_init_highstreak' },
+    { id: 'v_cooldown', name: 'Cooldown', value: 0, blockId: 'b_init_cooldown' },
+];
 
-const buildSentinelBefore = (): string => {
-    const primaryGate = logicXml(
-        'AND',
-        logicXml(
-            'AND',
-            eqVarXml('v_level', 'RecoveryLevel', 0, 'b_cmp_gate_level'),
-            eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_gate_cooldown'),
-            'b_gate_and_1'
-        ),
-        logicXml(
-            'AND',
-            gteVarXml('v_sinceext', 'TicksSinceExtreme', 2, 'b_cmp_gate_since'),
-            logicXml(
-                'AND',
-                digitCompareXml('GTE', 3, 'b_cmp_gate_low'),
-                digitCompareXml('LTE', 7, 'b_cmp_gate_high'),
-                'b_gate_and_3'
-            ),
-            'b_gate_and_2'
-        ),
-        'b_gate_and_0'
-    );
+const lowBandCounterXml = (): string =>
+    streakCounterXml('b_cnt_low', 'v_lowstreak', 'LowStreak', digitCompareXml('LTE', 2, 'b_cmp_low_band'));
 
-    const recoveryGate = logicXml(
-        'AND',
-        gteVarXml('v_level', 'RecoveryLevel', 1, 'b_cmp_rec_level'),
-        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_rec_cooldown'),
-        'b_rec_and'
-    );
+const highBandCounterXml = (): string =>
+    streakCounterXml('b_cnt_high', 'v_highstreak', 'HighStreak', digitCompareXml('GTE', 7, 'b_cmp_high_band'));
 
-    const decision = ifXml(
-        'b_if_enter',
-        primaryGate,
-        overUnderPurchaseXml('b_primary'),
-        ifXml('b_if_recovery', recoveryGate, overUnderPurchaseXml('b_recovery'))
-    );
-
-    return beforeBlockXml(chainXml([snapshotXml(), extremeCounterXml(), cooldownTickXml(), decision]));
-};
-
-const buildSentinelAfter = (): string => {
-    const level0Loss = chainXml([
-        setConstXml('b_rec1_level', 'v_level', 'RecoveryLevel', 1),
-        setVarXml('b_rec1_stake', 'v_stake', 'Stake', varGetXml('v_rec1', 'RecoveryStake1')),
-        presetRecoveryBarrierXml('b_rec1_barrier', 3, 6),
-    ]);
-
-    const level1Loss = chainXml([
-        setConstXml('b_rec2_level', 'v_level', 'RecoveryLevel', 2),
-        setVarXml('b_rec2_stake', 'v_stake', 'Stake', varGetXml('v_rec2', 'RecoveryStake2')),
-        presetRecoveryBarrierXml('b_rec2_barrier', 2, 7),
-    ]);
-
-    const bustLoss = resetCycleXml(
-        'b_bust_reset',
-        togglePrimaryXml('b_bust_reset_toggle'),
-        setConstXml('b_bust_cooldown', 'v_cooldown', 'Cooldown', 25)
-    );
-
-    const lossHandling = ifXml(
-        'b_after_level0_if',
-        eqVarXml('v_level', 'RecoveryLevel', 0, 'b_after_cmp_level0'),
-        level0Loss,
-        ifXml('b_after_level1_if', eqVarXml('v_level', 'RecoveryLevel', 1, 'b_after_cmp_level1'), level1Loss, bustLoss)
-    );
-
-    const transition = ifXml(
-        'b_after_loss_if',
-        lostConditionXml('b_after_cmp_loss'),
-        lossHandling,
-        resetCycleXml('b_win_reset', togglePrimaryXml('b_win_reset_toggle'))
-    );
-
-    return afterBlockXml(chainXml([transition, limitsGuardXml()]));
-};
-
-// ---------------------------------------------------------------------------
-// Bastion-90 (flat 90% shell, no recovery ladder)
-// ---------------------------------------------------------------------------
-
-const BASTION_COMMENT =
-    'Bastion-90: Volatility 100 (1s) 1-tick flat shell, NO recovery ladder. Analysis: buys Digit Over 0 / Digit Under 9 (90% base probability, alternating sides preset in after-purchase) only when the last digit is 4-6, no 0/9 printed in the last 3 ticks (TicksSinceExtreme >= 3), and Cooldown is 0. A win or a loss both reset Stake to BaseStake and flip the shell side; a loss also sets Cooldown 10 ticks. Max loss per trade is the stake itself. Limits (+$2 TP / -$5 SL) in Run-once-at-start.';
-
-const buildBastionHead = (): string =>
-    buildHead({
-        comment: BASTION_COMMENT,
-        tradeType: 'overunder',
-        prediction: 'variable',
-        variables: [
-            ['v_stake', 'Stake'],
-            ['v_base', 'BaseStake'],
-            ['v_prevtotal', 'PrevTotal'],
-            ['v_tp', 'TakeProfit'],
-            ['v_sl', 'StopLoss'],
-            ['v_barrier', 'Barrier'],
-            ['v_nextover', 'NextIsOver'],
-            ['v_sinceext', 'TicksSinceExtreme'],
-            ['v_cooldown', 'Cooldown'],
-        ],
-        initVars: [
-            { id: 'v_stake', name: 'Stake', value: 1, blockId: 'b_init_stake' },
-            { id: 'v_base', name: 'BaseStake', value: 1, blockId: 'b_init_base' },
-            { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
-            { id: 'v_tp', name: 'TakeProfit', value: 2, blockId: 'b_init_tp' },
-            { id: 'v_sl', name: 'StopLoss', value: 5, blockId: 'b_init_sl' },
-            { id: 'v_barrier', name: 'Barrier', value: 0, blockId: 'b_init_barrier' },
-            { id: 'v_nextover', name: 'NextIsOver', value: 1, blockId: 'b_init_nextover' },
-            { id: 'v_sinceext', name: 'TicksSinceExtreme', value: 0, blockId: 'b_init_sinceext' },
-            { id: 'v_cooldown', name: 'Cooldown', value: 0, blockId: 'b_init_cooldown' },
-        ],
-    });
-
-const buildBastionBefore = (): string => {
-    const gate = logicXml(
-        'AND',
-        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_gate_cooldown'),
-        logicXml(
-            'AND',
-            gteVarXml('v_sinceext', 'TicksSinceExtreme', 3, 'b_cmp_gate_since'),
-            logicXml(
-                'AND',
-                digitCompareXml('GTE', 4, 'b_cmp_gate_low'),
-                digitCompareXml('LTE', 6, 'b_cmp_gate_high'),
-                'b_gate_and_2'
-            ),
-            'b_gate_and_1'
-        ),
-        'b_gate_and_0'
-    );
-
-    const decision = ifXml('b_if_enter', gate, overUnderPurchaseXml('b_primary'));
-
-    return beforeBlockXml(chainXml([snapshotXml(), extremeCounterXml(), cooldownTickXml(), decision]));
-};
-
-const buildBastionAfter = (): string => {
-    const winReset = chainXml([
-        setVarXml('b_win_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        togglePrimaryXml('b_win_toggle'),
-    ]);
-
-    const lossReset = chainXml([
-        setVarXml('b_loss_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        togglePrimaryXml('b_loss_toggle'),
-        setConstXml('b_loss_cooldown', 'v_cooldown', 'Cooldown', 10),
-    ]);
-
-    const transition = ifXml('b_after_loss_if', lostConditionXml('b_after_cmp_loss'), lossReset, winReset);
-
-    return afterBlockXml(chainXml([transition, limitsGuardXml()]));
-};
-
-// ---------------------------------------------------------------------------
-// Pendulum-70 (band mean-reversion + contract-switch recovery)
-// ---------------------------------------------------------------------------
-
-const PENDULUM_COMMENT =
-    'Pendulum-70: Volatility 100 (1s) 1-tick band mean-reversion. Analysis: after each settlement the next side is preset against the exit digit band (last_digit in after-purchase): exit 0-2 presets Digit Over 2 (NextIsOver=1, Barrier=2), exit 7-9 presets Digit Under 7 (Barrier=7), exit 3-6 keeps the previous preset. The primary buys only after 2 consecutive digits in the losing band (LowStreak>=2 for Over, HighStreak>=7 digit for Under). Recovery: a primary loss presets Barrier 3 (Over) / 6 (Under) with RecoveryStake1; a second loss presets Barrier 1 (Over) / 8 (Under) with RecoveryStake2; any win completes the cycle, resets level/stake and re-presets from the new exit digit. Three straight losses bust the cycle: reset, Cooldown 25 ticks. Barrier feeds PREDICTION and is preset in after-purchase for the next cycle. Limits (+$3 TP / -$18 SL) in Run-once-at-start. Base probabilities: primary 70%, recovery legs 60% then 80%; filters gate timing only.';
-
-const buildPendulumHead = (): string =>
-    buildHead({
-        comment: PENDULUM_COMMENT,
-        tradeType: 'overunder',
-        prediction: 'variable',
-        variables: [
-            ['v_stake', 'Stake'],
-            ['v_base', 'BaseStake'],
-            ['v_rec1', 'RecoveryStake1'],
-            ['v_rec2', 'RecoveryStake2'],
-            ['v_prevtotal', 'PrevTotal'],
-            ['v_tp', 'TakeProfit'],
-            ['v_sl', 'StopLoss'],
-            ['v_level', 'RecoveryLevel'],
-            ['v_barrier', 'Barrier'],
-            ['v_nextover', 'NextIsOver'],
-            ['v_lowstreak', 'LowStreak'],
-            ['v_highstreak', 'HighStreak'],
-            ['v_cooldown', 'Cooldown'],
-        ],
-        initVars: [
-            { id: 'v_stake', name: 'Stake', value: 1, blockId: 'b_init_stake' },
-            { id: 'v_base', name: 'BaseStake', value: 1, blockId: 'b_init_base' },
-            { id: 'v_rec1', name: 'RecoveryStake1', value: 2, blockId: 'b_init_rec1' },
-            { id: 'v_rec2', name: 'RecoveryStake2', value: 14.09, blockId: 'b_init_rec2' },
-            { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
-            { id: 'v_tp', name: 'TakeProfit', value: 3, blockId: 'b_init_tp' },
-            { id: 'v_sl', name: 'StopLoss', value: 18, blockId: 'b_init_sl' },
-            { id: 'v_level', name: 'RecoveryLevel', value: 0, blockId: 'b_init_level' },
-            { id: 'v_barrier', name: 'Barrier', value: 2, blockId: 'b_init_barrier' },
-            { id: 'v_nextover', name: 'NextIsOver', value: 1, blockId: 'b_init_nextover' },
-            { id: 'v_lowstreak', name: 'LowStreak', value: 0, blockId: 'b_init_lowstreak' },
-            { id: 'v_highstreak', name: 'HighStreak', value: 0, blockId: 'b_init_highstreak' },
-            { id: 'v_cooldown', name: 'Cooldown', value: 0, blockId: 'b_init_cooldown' },
-        ],
-    });
-
-const buildPendulumBefore = (): string => {
-    const lowCounter = streakCounterXml(
-        'b_cnt_low',
-        'v_lowstreak',
-        'LowStreak',
-        digitCompareXml('LTE', 2, 'b_cmp_low_band')
-    );
-    const highCounter = streakCounterXml(
-        'b_cnt_high',
-        'v_highstreak',
-        'HighStreak',
-        digitCompareXml('GTE', 7, 'b_cmp_high_band')
-    );
-
-    const primaryBranch = ifXml(
-        'b_pend_side_if',
-        eqVarXml('v_nextover', 'NextIsOver', 1, 'b_pend_side_cmp'),
-        ifXml(
-            'b_pend_low_if',
-            gteVarXml('v_lowstreak', 'LowStreak', 2, 'b_pend_low_cmp'),
-            purchaseXml('DIGITOVER', 'b_pend_buy_over')
-        ),
-        ifXml(
-            'b_pend_high_if',
-            gteVarXml('v_highstreak', 'HighStreak', 2, 'b_pend_high_cmp'),
-            purchaseXml('DIGITUNDER', 'b_pend_buy_under')
-        )
-    );
-
-    const primaryGate = logicXml(
-        'AND',
-        eqVarXml('v_level', 'RecoveryLevel', 0, 'b_cmp_gate_level'),
-        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_gate_cooldown'),
-        'b_gate_and'
-    );
-
-    const recoveryGate = logicXml(
-        'AND',
-        gteVarXml('v_level', 'RecoveryLevel', 1, 'b_cmp_rec_level'),
-        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_rec_cooldown'),
-        'b_rec_and'
-    );
-
-    const decision = ifXml(
-        'b_if_enter',
-        primaryGate,
-        primaryBranch,
-        ifXml('b_if_recovery', recoveryGate, overUnderPurchaseXml('b_recovery'))
-    );
-
-    return beforeBlockXml(chainXml([snapshotXml(), lowCounter, highCounter, cooldownTickXml(), decision]));
-};
-
-/** Preset the next primary side against the settlement exit band (last_digit in after-purchase). */
-const bandPresetXml = (prefix: string, overBarrier: number, underBarrier: number): string =>
+/** Rebound preset: low exit -> Over, high exit -> Under (buy against the exit band). */
+const reboundPresetXml = (prefix: string, overBarrier: number, underBarrier: number): string =>
     ifXml(
         `${prefix}_if`,
         digitCompareXml('LTE', 2, `${prefix}_cmp_low`),
@@ -625,65 +299,145 @@ const bandPresetXml = (prefix: string, overBarrier: number, underBarrier: number
         )
     );
 
-const buildPendulumAfter = (): string => {
-    const level0Loss = chainXml([
-        setConstXml('b_rec1_level', 'v_level', 'RecoveryLevel', 1),
-        setVarXml('b_rec1_stake', 'v_stake', 'Stake', varGetXml('v_rec1', 'RecoveryStake1')),
-        presetRecoveryBarrierXml('b_rec1_barrier', 3, 6),
+/** Momentum preset: high exit -> Over, low exit -> Under (buy with the exit band). */
+const momentumPresetXml = (prefix: string, overBarrier: number, underBarrier: number): string =>
+    ifXml(
+        `${prefix}_if`,
+        digitCompareXml('GTE', 7, `${prefix}_cmp_high`),
+        chainXml([
+            setConstXml(`${prefix}_next_over`, 'v_nextover', 'NextIsOver', 1),
+            setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', overBarrier),
+        ]),
+        ifXml(
+            `${prefix}_low_if`,
+            digitCompareXml('LTE', 2, `${prefix}_cmp_low`),
+            chainXml([
+                setConstXml(`${prefix}_next_under`, 'v_nextover', 'NextIsOver', 0),
+                setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', underBarrier),
+            ])
+        )
+    );
+
+/** Buy the preset Over/Under side only when its streak condition is currently satisfied. */
+const streakGatedPurchaseXml = (prefix: string, overStreakVar: [string, string]): string => {
+    const [overVarId, overVarName] = overStreakVar;
+    const underVarId = overVarName === 'LowStreak' ? 'v_highstreak' : 'v_lowstreak';
+    const underVarName = overVarName === 'LowStreak' ? 'HighStreak' : 'LowStreak';
+
+    return ifXml(
+        `${prefix}_if_enter`,
+        eqVarXml('v_cooldown', 'Cooldown', 0, `${prefix}_cmp_cooldown`),
+        ifXml(
+            `${prefix}_if_side`,
+            eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp_side`),
+            ifXml(
+                `${prefix}_if_over_streak`,
+                gteVarXml(overVarId, overVarName, 3, `${prefix}_cmp_over_streak`),
+                purchaseXml('DIGITOVER', `${prefix}_buy_over`)
+            ),
+            ifXml(
+                `${prefix}_if_under_streak`,
+                gteVarXml(underVarId, underVarName, 3, `${prefix}_cmp_under_streak`),
+                purchaseXml('DIGITUNDER', `${prefix}_buy_under`)
+            )
+        )
+    );
+};
+
+/** Flat-stake after-purchase for Over/Under bots: reset stake, preset next side/barrier, cool down, then limits guard. */
+const flatOverUnderAfterXml = (preset: (prefix: string) => string): string => {
+    const winReset = chainXml([
+        setVarXml('b_win_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+        preset('b_win_preset'),
+        setConstXml('b_win_cooldown', 'v_cooldown', 'Cooldown', 3),
     ]);
 
-    const level1Loss = chainXml([
-        setConstXml('b_rec2_level', 'v_level', 'RecoveryLevel', 2),
-        setVarXml('b_rec2_stake', 'v_stake', 'Stake', varGetXml('v_rec2', 'RecoveryStake2')),
-        presetRecoveryBarrierXml('b_rec2_barrier', 1, 8),
+    const lossReset = chainXml([
+        setVarXml('b_loss_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+        preset('b_loss_preset'),
+        setConstXml('b_loss_cooldown', 'v_cooldown', 'Cooldown', 10),
     ]);
 
-    const bustLoss = resetCycleXml(
-        'b_bust_reset',
-        bandPresetXml('b_bust_band', 2, 7),
-        setConstXml('b_bust_cooldown', 'v_cooldown', 'Cooldown', 25)
-    );
-
-    const lossHandling = ifXml(
-        'b_after_level0_if',
-        eqVarXml('v_level', 'RecoveryLevel', 0, 'b_after_cmp_level0'),
-        level0Loss,
-        ifXml('b_after_level1_if', eqVarXml('v_level', 'RecoveryLevel', 1, 'b_after_cmp_level1'), level1Loss, bustLoss)
-    );
-
-    const transition = ifXml(
-        'b_after_loss_if',
-        lostConditionXml('b_after_cmp_loss'),
-        lossHandling,
-        resetCycleXml('b_win_reset', bandPresetXml('b_win_band', 2, 7))
-    );
-
+    const transition = ifXml('b_after_loss_if', lostConditionXml('b_after_cmp_loss'), lossReset, winReset);
     return afterBlockXml(chainXml([transition, limitsGuardXml()]));
 };
 
 // ---------------------------------------------------------------------------
-// Weaver-50 (parity streaks + payout-sized parity recovery)
+// Rebound-60 (flat reversion, Over 3 / Under 6)
 // ---------------------------------------------------------------------------
 
-const WEAVER_COMMENT =
-    'Weaver-50: Volatility 100 (1s) 1-tick parity bot. Analysis: after each settlement the preset parity flips to the opposite of the exit digit parity (NextIsEven=0 after an even exit, 1 after an odd exit, read via last_digit in after-purchase). The primary buys Digit Even / Digit Odd only after 3 consecutive digits of the preset parity (EvenStreak/OddStreak >= 3) and Cooldown 0. Recovery stays on the preset parity with payout-sized stakes RecoveryStake1, RecoveryStake2, RecoveryStake3; any win completes the cycle, resets level/stake and re-presets parity from the new exit digit. Four straight losses bust the cycle: reset, Cooldown 25 ticks. Limits (+$3 TP / -$20 SL) in Run-once-at-start. Base probability 50% per trade; filters gate timing only.';
+const REBOUND_COMMENT =
+    'Rebound-60: Volatility 100 (1s) 1-tick flat-stake reversion bot. Analysis: tracks LowStreak (consecutive digits 0-2) and HighStreak (7-9). After each settlement, last_digit presets the next contract against the exit band: exit 0-2 sets NextIsOver=1 and Barrier=3 (Digit Over 3); exit 7-9 sets NextIsOver=0 and Barrier=6 (Digit Under 6); exit 3-6 keeps the previous preset. Before-purchase buys the preset side only after 3 consecutive digits in that side\'s losing band (LowStreak>=3 for Over, HighStreak>=3 for Under) and Cooldown=0. Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start. Stake always resets to BaseStake: no recovery ladder, no martingale, no stake escalation. Loss cooldown 10 ticks (fresh signal required), win cooldown 3 ticks. Editable in Run-once-at-start: BaseStake $1, TakeProfit +$3, StopLoss -$5. Base probability of Over 3 / Under 6 on independent uniform digits is 60%; the streak gate times entries and does not change that probability. Live payout is shown by Deriv at purchase and is not guaranteed.';
 
-const buildWeaverHead = (): string =>
+const buildReboundHead = (): string =>
     buildHead({
-        comment: WEAVER_COMMENT,
+        comment: REBOUND_COMMENT,
+        tradeType: 'overunder',
+        prediction: 'variable',
+        variables: overUnderVariables,
+        initVars: overUnderInitVars(3),
+    });
+
+const buildReboundBefore = (): string =>
+    beforeBlockXml(
+        chainXml([
+            snapshotXml(),
+            lowBandCounterXml(),
+            highBandCounterXml(),
+            cooldownTickXml(),
+            streakGatedPurchaseXml('b_rebound_buy', ['v_lowstreak', 'LowStreak']),
+        ])
+    );
+
+const buildReboundAfter = (): string => flatOverUnderAfterXml(prefix => reboundPresetXml(prefix, 3, 6));
+
+// ---------------------------------------------------------------------------
+// Momentum-70 (flat trend, Over 2 / Under 7)
+// ---------------------------------------------------------------------------
+
+const MOMENTUM_COMMENT =
+    'Momentum-70: Volatility 100 (1s) 1-tick flat-stake trend bot. Analysis: tracks HighStreak (consecutive digits 7-9) and LowStreak (0-2). After each settlement, last_digit presets the next contract WITH the exit band: exit 7-9 sets NextIsOver=1 and Barrier=2 (Digit Over 2); exit 0-2 sets NextIsOver=0 and Barrier=7 (Digit Under 7); exit 3-6 keeps the previous preset. Before-purchase buys the preset side only after 3 consecutive digits in that trend band (HighStreak>=3 for Over, LowStreak>=3 for Under) and Cooldown=0. Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start. Stake always resets to BaseStake: no recovery ladder, no martingale, no stake escalation. Loss cooldown 10 ticks (fresh signal required), win cooldown 3 ticks. Editable in Run-once-at-start: BaseStake $1, TakeProfit +$3, StopLoss -$5. Base probability of Over 2 / Under 7 on independent uniform digits is 70%; the streak gate times entries and does not change that probability. Live payout is shown by Deriv at purchase and is not guaranteed.';
+
+const buildMomentumHead = (): string =>
+    buildHead({
+        comment: MOMENTUM_COMMENT,
+        tradeType: 'overunder',
+        prediction: 'variable',
+        variables: overUnderVariables,
+        initVars: overUnderInitVars(2),
+    });
+
+const buildMomentumBefore = (): string =>
+    beforeBlockXml(
+        chainXml([
+            snapshotXml(),
+            lowBandCounterXml(),
+            highBandCounterXml(),
+            cooldownTickXml(),
+            streakGatedPurchaseXml('b_momentum_buy', ['v_highstreak', 'HighStreak']),
+        ])
+    );
+
+const buildMomentumAfter = (): string => flatOverUnderAfterXml(prefix => momentumPresetXml(prefix, 2, 7));
+
+// ---------------------------------------------------------------------------
+// ParityPulse-50 (flat counter-parity, Digit Even / Digit Odd)
+// ---------------------------------------------------------------------------
+
+const PARITYPULSE_COMMENT =
+    'ParityPulse-50: Volatility 100 (1s) 1-tick flat-stake counter-parity bot. Analysis: tracks EvenStreak and OddStreak from last_digit on every before-purchase call. The contract is chosen at purchase time (no barrier preset): if EvenStreak>=4 it buys Digit Odd; otherwise if OddStreak>=4 it buys Digit Even; Cooldown must be 0. Stake always resets to BaseStake: no recovery ladder, no martingale, no stake escalation. Loss cooldown 10 ticks (a fresh 4-digit parity streak is required), win cooldown 3 ticks. Editable in Run-once-at-start: BaseStake $1, TakeProfit +$3, StopLoss -$5. Base probability of Digit Even / Digit Odd on independent uniform digits is 50% with a high payout tier; the streak gate times entries and does not change that probability. Live payout is shown by Deriv at purchase and is not guaranteed.';
+
+const buildParityPulseHead = (): string =>
+    buildHead({
+        comment: PARITYPULSE_COMMENT,
         tradeType: 'evenodd',
         prediction: 'none',
         variables: [
             ['v_stake', 'Stake'],
             ['v_base', 'BaseStake'],
-            ['v_rec1', 'RecoveryStake1'],
-            ['v_rec2', 'RecoveryStake2'],
-            ['v_rec3', 'RecoveryStake3'],
             ['v_prevtotal', 'PrevTotal'],
             ['v_tp', 'TakeProfit'],
             ['v_sl', 'StopLoss'],
-            ['v_level', 'RecoveryLevel'],
-            ['v_nexteven', 'NextIsEven'],
             ['v_evenstreak', 'EvenStreak'],
             ['v_oddstreak', 'OddStreak'],
             ['v_cooldown', 'Cooldown'],
@@ -691,21 +445,16 @@ const buildWeaverHead = (): string =>
         initVars: [
             { id: 'v_stake', name: 'Stake', value: 1, blockId: 'b_init_stake' },
             { id: 'v_base', name: 'BaseStake', value: 1, blockId: 'b_init_base' },
-            { id: 'v_rec1', name: 'RecoveryStake1', value: 2.18, blockId: 'b_init_rec1' },
-            { id: 'v_rec2', name: 'RecoveryStake2', value: 4.74, blockId: 'b_init_rec2' },
-            { id: 'v_rec3', name: 'RecoveryStake3', value: 10.32, blockId: 'b_init_rec3' },
             { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
             { id: 'v_tp', name: 'TakeProfit', value: 3, blockId: 'b_init_tp' },
-            { id: 'v_sl', name: 'StopLoss', value: 20, blockId: 'b_init_sl' },
-            { id: 'v_level', name: 'RecoveryLevel', value: 0, blockId: 'b_init_level' },
-            { id: 'v_nexteven', name: 'NextIsEven', value: 1, blockId: 'b_init_nexteven' },
+            { id: 'v_sl', name: 'StopLoss', value: 5, blockId: 'b_init_sl' },
             { id: 'v_evenstreak', name: 'EvenStreak', value: 0, blockId: 'b_init_evenstreak' },
             { id: 'v_oddstreak', name: 'OddStreak', value: 0, blockId: 'b_init_oddstreak' },
             { id: 'v_cooldown', name: 'Cooldown', value: 0, blockId: 'b_init_cooldown' },
         ],
     });
 
-const buildWeaverBefore = (): string => {
+const buildParityPulseBefore = (): string => {
     const evenCounter = streakCounterXml(
         'b_cnt_even',
         'v_evenstreak',
@@ -714,103 +463,28 @@ const buildWeaverBefore = (): string => {
     );
     const oddCounter = streakCounterXml('b_cnt_odd', 'v_oddstreak', 'OddStreak', oddDigitConditionXml('b_odd_cond'));
 
-    const primaryBranch = ifXml(
-        'b_weave_side_if',
-        eqVarXml('v_nexteven', 'NextIsEven', 1, 'b_weave_side_cmp'),
-        ifXml(
-            'b_weave_even_if',
-            gteVarXml('v_evenstreak', 'EvenStreak', 3, 'b_weave_even_cmp'),
-            purchaseXml('DIGITEVEN', 'b_weave_buy_even')
-        ),
-        ifXml(
-            'b_weave_odd_if',
-            gteVarXml('v_oddstreak', 'OddStreak', 3, 'b_weave_odd_cmp'),
-            purchaseXml('DIGITODD', 'b_weave_buy_odd')
-        )
-    );
-
-    const primaryGate = logicXml(
-        'AND',
-        eqVarXml('v_level', 'RecoveryLevel', 0, 'b_cmp_gate_level'),
-        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_gate_cooldown'),
-        'b_gate_and'
-    );
-
-    const recoveryGate = logicXml(
-        'AND',
-        gteVarXml('v_level', 'RecoveryLevel', 1, 'b_cmp_rec_level'),
-        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_cmp_rec_cooldown'),
-        'b_rec_and'
-    );
-
     const decision = ifXml(
-        'b_if_enter',
-        primaryGate,
-        primaryBranch,
-        ifXml('b_if_recovery', recoveryGate, parityPurchaseXml('b_recovery'))
+        'b_parity_if_enter',
+        eqVarXml('v_cooldown', 'Cooldown', 0, 'b_parity_cmp_cooldown'),
+        ifXml(
+            'b_parity_if_even_streak',
+            gteVarXml('v_evenstreak', 'EvenStreak', 4, 'b_parity_cmp_even_streak'),
+            purchaseXml('DIGITODD', 'b_parity_buy_odd'),
+            ifXml(
+                'b_parity_if_odd_streak',
+                gteVarXml('v_oddstreak', 'OddStreak', 4, 'b_parity_cmp_odd_streak'),
+                purchaseXml('DIGITEVEN', 'b_parity_buy_even')
+            )
+        )
     );
 
     return beforeBlockXml(chainXml([snapshotXml(), evenCounter, oddCounter, cooldownTickXml(), decision]));
 };
 
-/** Preset next parity = opposite of the settlement exit digit's parity. */
-const parityPresetXml = (prefix: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        evenDigitConditionXml(`${prefix}_even`),
-        setConstXml(`${prefix}_odd`, 'v_nexteven', 'NextIsEven', 0),
-        setConstXml(`${prefix}_even_set`, 'v_nexteven', 'NextIsEven', 1)
-    );
-
-const buildWeaverAfter = (): string => {
-    const level0Loss = chainXml([
-        setConstXml('b_rec1_level', 'v_level', 'RecoveryLevel', 1),
-        setVarXml('b_rec1_stake', 'v_stake', 'Stake', varGetXml('v_rec1', 'RecoveryStake1')),
-    ]);
-
-    const level1Loss = chainXml([
-        setConstXml('b_rec2_level', 'v_level', 'RecoveryLevel', 2),
-        setVarXml('b_rec2_stake', 'v_stake', 'Stake', varGetXml('v_rec2', 'RecoveryStake2')),
-    ]);
-
-    const level2Loss = chainXml([
-        setConstXml('b_rec3_level', 'v_level', 'RecoveryLevel', 3),
-        setVarXml('b_rec3_stake', 'v_stake', 'Stake', varGetXml('v_rec3', 'RecoveryStake3')),
-    ]);
-
-    const bustLoss = resetCycleXml(
-        'b_bust_reset',
-        parityPresetXml('b_bust_parity'),
-        setConstXml('b_bust_cooldown', 'v_cooldown', 'Cooldown', 25)
-    );
-
-    // Nested level ladder: 0 -> 1 -> 2 -> 3 -> bust.
-    const level2Handling = ifXml(
-        'b_after_level2_if',
-        eqVarXml('v_level', 'RecoveryLevel', 2, 'b_after_cmp_level2'),
-        level2Loss,
-        bustLoss
-    );
-    const level1Handling = ifXml(
-        'b_after_level1_if',
-        eqVarXml('v_level', 'RecoveryLevel', 1, 'b_after_cmp_level1'),
-        level1Loss,
-        level2Handling
-    );
-    const lossHandling = ifXml(
-        'b_after_level0_if',
-        eqVarXml('v_level', 'RecoveryLevel', 0, 'b_after_cmp_level0'),
-        level0Loss,
-        level1Handling
-    );
-
-    const transition = ifXml(
-        'b_after_loss_if',
-        lostConditionXml('b_after_cmp_loss'),
-        lossHandling,
-        resetCycleXml('b_win_reset', parityPresetXml('b_win_parity'))
-    );
-
+const buildParityPulseAfter = (): string => {
+    const winReset = flatStakeResetXml('b_win_reset', 3);
+    const lossReset = flatStakeResetXml('b_loss_reset', 10);
+    const transition = ifXml('b_after_loss_if', lostConditionXml('b_after_cmp_loss'), lossReset, winReset);
     return afterBlockXml(chainXml([transition, limitsGuardXml()]));
 };
 
@@ -820,20 +494,18 @@ const buildWeaverAfter = (): string => {
 
 export function buildFreeBotXml(kind: FreeBotKind): string {
     switch (kind) {
-        case 'bastion':
-            return `${buildBastionHead()}${buildBastionBefore()}${DURING_PURCHASE_BLOCK}${buildBastionAfter()}</xml>`;
-        case 'pendulum':
-            return `${buildPendulumHead()}${buildPendulumBefore()}${DURING_PURCHASE_BLOCK}${buildPendulumAfter()}</xml>`;
-        case 'weaver':
-            return `${buildWeaverHead()}${buildWeaverBefore()}${DURING_PURCHASE_BLOCK}${buildWeaverAfter()}</xml>`;
-        case 'sentinel':
+        case 'momentum':
+            return `${buildMomentumHead()}${buildMomentumBefore()}${DURING_PURCHASE_BLOCK}${buildMomentumAfter()}</xml>`;
+        case 'paritypulse':
+            return `${buildParityPulseHead()}${buildParityPulseBefore()}${DURING_PURCHASE_BLOCK}${buildParityPulseAfter()}</xml>`;
+        case 'rebound':
         default:
-            return `${buildSentinelHead()}${buildSentinelBefore()}${DURING_PURCHASE_BLOCK}${buildSentinelAfter()}</xml>`;
+            return `${buildReboundHead()}${buildReboundBefore()}${DURING_PURCHASE_BLOCK}${buildReboundAfter()}</xml>`;
     }
 }
 
-/** Sentinel-90 XML (the library seed bot). */
-export const SENTINEL_BOT_XML = buildFreeBotXml('sentinel');
+/** Rebound-60 XML (the library seed bot). */
+export const SEED_BOT_XML = buildFreeBotXml('rebound');
 
 export function getFreeBotTemplateMeta(kind: FreeBotKind): FreeBotTemplateMeta {
     return FREE_BOT_TEMPLATES.find(template => template.kind === kind) || FREE_BOT_TEMPLATES[0];

@@ -12,8 +12,8 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 
 | DBots activity (source) | Ported behaviour | Where |
 | --- | --- | --- |
-| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds four bots: Sentinel-90, Bastion-90, Pendulum-70, Weaver-50 (the earlier eight-bot catalogue was deleted at user request). Trade definitions use `TYPE_LIST=both` with the next contract/barrier preset per leg in after-purchase | `src/features/tick-extinction/gallery-templates.ts` |
-| Bundled bot `sentinel90_bot.xml` (1HZ100V, 1 tick, shell + recovery-ladder vars) | `SENTINEL_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_sentinel90`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
+| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three flat-stake bots: Rebound-60, Momentum-70, ParityPulse-50 (the previous Sentinel/Bastion/Pendulum/Weaver set was deleted at user request for low payouts, escalating recovery stakes, and unclear direction). Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at purchase time | `src/features/tick-extinction/gallery-templates.ts` |
+| Bundled bot `rebound60_bot.xml` (1HZ100V, 1 tick, flat-stake reversion vars) | `SEED_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_rebound60`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
 | `DBots.add()` — busy guard, 2 MB limit, name cleaning, whitespace-normalized dedupe, unshift + cap (40), select + toast | `TickExtinctionLibraryStore.addXml` with same guards; cap 40; persisted under `tick-extinction.library.v1` | `library-store.ts` |
 | `readFile()` import — size/XML-type rejection | `importFile()` (with `FileReader` fallback where `File.text()` is unavailable) | `library-store.ts` |
 | `addTemplate()` — reuses existing gallery record, never duplicates | `addTemplateXml()` keyed by `galleryKind` | `library-store.ts` |
@@ -45,31 +45,29 @@ reason surface. Reuse `run-panel-store` flags (`is_running`,
 
 ## Phase 3 — Standalone analysis bots (shipped); Load-in-Builder flow
 
-The gallery now holds four bots, all on Volatility 100 (1s) 1-tick digit contracts,
-all using the preset-in-after-purchase pattern (trade options evaluate at cycle start,
-so `Barrier`/side for the next cycle are set in after-purchase; before-purchase only
-updates tick counters and decides when to fire). All stakes and TP/SL limits are
-editable in Run-once-at-start; gallery cards load straight into Bot Builder
+The gallery holds three replacement bots, all on Volatility 100 (1s) 1-tick digit
+contracts, all flat-stake (Stake always resets to BaseStake; no recovery ladder, no
+martingale, no stake escalation). Over/Under bots use the preset-in-after-purchase
+pattern (trade options evaluate at cycle start, so `Barrier`/side for the next cycle
+are set in after-purchase from the settlement exit digit; before-purchase updates
+streak counters and decides when to fire). ParityPulse chooses its contract at
+purchase time (no barrier). All stakes and TP/SL limits are editable in
+Run-once-at-start; gallery cards load straight into Bot Builder
 (`loadTemplateToBuilder`). Base probabilities below are for independent uniform digits
-— the filters gate timing only.
+— the streak filters gate timing only and do not create an edge; live Deriv payouts
+are shown at purchase and are not guaranteed.
 
-- **Sentinel-90** — 90% shell (Digit Over 0 / Under 9 alternating) gated on last digit
-  3–7 + no 0/9 in the last 2 ticks; contract-switch recovery Over 3/Under 6 ($2) then
-  Over 2/Under 7 ($8.86); bust after 3 straight losses + 25-tick cooldown. +$3/−$12.
-  Simulated cycle completion 98.8% at example payouts.
-- **Bastion-90** — flat 90% shell, NO recovery ladder: alternating Over 0/Under 9 gated
-  on last digit 4–6 + no 0/9 in the last 3 ticks; a loss just resets stake to base,
-  flips side, cools down 10 ticks (max loss/trade = stake). +$2/−$5.
-- **Pendulum-70** — band mean-reversion: the next side is preset against the settlement
-  exit band (exit 0–2 → Digit Over 2, exit 7–9 → Digit Under 7; 70% base) and buys only
-  after 2 consecutive digits in the losing band (`LowStreak`/`HighStreak`). Recovery
-  switches class: Over 3/Under 6 ($2), then Over 1/Under 8 ($14.09); bust after 3
-  straight losses + 25-tick cooldown. +$3/−$18. Simulated completion 97.6%.
-- **Weaver-50** — parity streaks (Digit Even/Odd, `TYPE_LIST=both` on `evenodd`, no
-  prediction): presets the opposite parity to each exit digit, buys after 3 consecutive
-  digits of the preset parity (`EvenStreak`/`OddStreak`). Recovery stays on parity with
-  payout-sized stakes $2.18 → $4.74 → $10.32; bust after 4 straight losses + 25-tick
-  cooldown. +$3/−$20. Simulated completion 93.8% at an 85% payout.
+- **Rebound-60** — calculated reversion (Digit Over 3 / Under 6, 60% base tier, better
+  payout than a 90% shell): presets against the exit band (low exit → Over 3, high
+  exit → Under 6) and buys only after 3 consecutive digits in the preset side's losing
+  band (`LowStreak`/`HighStreak`). Loss → base stake + 10-tick cooldown for a fresh
+  signal; win → 3-tick cooldown. +$3/−$5.
+- **Momentum-70** — calculated trend (Digit Over 2 / Under 7, 70% base tier): presets
+  WITH the exit band (high exit → Over 2, low exit → Under 7) and buys only after 3
+  consecutive digits in the trend band. Same flat-stake recovery rule and +$3/−$5 guard.
+- **ParityPulse-50** — calculated counter-parity (Digit Even/Odd, 50% base tier, high
+  payout tier): after 4 consecutive evens buys Digit Odd; after 4 consecutive odds buys
+  Digit Even. Same flat-stake recovery rule and +$3/−$5 guard.
 
 Still future work under this heading: DBots-style external Entry Points and
 Auto Scan coordination (scanner proposes entries; a runner wrapper starts

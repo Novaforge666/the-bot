@@ -235,10 +235,10 @@ export class TickExtinctionLibraryStore {
         return record;
     }
 
-    seedIfEmpty(sampleXml: string, name = 'sentinel90_bot', galleryKind = 'sentinel') {
+    seedIfEmpty(sampleXml: string, name = 'rebound60_bot', galleryKind: FreeBotKind = 'rebound') {
         if (this.bots.length > 0) return false;
         const record: LibraryBot = {
-            id: 'te_sentinel90',
+            id: 'te_rebound60',
             name,
             xml: sampleXml,
             createdAt: Date.now(),

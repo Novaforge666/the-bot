@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
 import RootStore from '@/stores/root-store';
-import { FREE_BOT_TEMPLATES, getFreeBotTemplate, SENTINEL_BOT_XML } from '../gallery-templates';
+import { FREE_BOT_TEMPLATES, getFreeBotTemplate, SEED_BOT_XML } from '../gallery-templates';
 import { cleanLibraryBotName, TickExtinctionLibraryStore } from '../library-store';
 import { analyzeStrategyXml, normalizeXmlForDedup } from '../xml-analyzer';
 
@@ -26,8 +26,8 @@ const makeRootStoreMock = () => {
 };
 
 describe('xml-analyzer', () => {
-    it('parses the bundled Sentinel-90 bot', () => {
-        const analysis = analyzeStrategyXml(SENTINEL_BOT_XML);
+    it('parses the bundled Rebound-60 bot', () => {
+        const analysis = analyzeStrategyXml(SEED_BOT_XML);
 
         expect(analysis.valid).toBe(true);
         expect(analysis.hasErrors).toBe(false);
@@ -42,28 +42,25 @@ describe('xml-analyzer', () => {
         expect(analysis.vars).toMatchObject({
             Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 8.86,
             TakeProfit: 3,
-            StopLoss: 12,
-            RecoveryLevel: 0,
-            Barrier: 0,
+            StopLoss: 5,
+            Barrier: 3,
             NextIsOver: 1,
+            LowStreak: 0,
+            HighStreak: 0,
+            Cooldown: 0,
         });
+        expect(analysis.vars).not.toHaveProperty('RecoveryStake1');
+        expect(analysis.vars).not.toHaveProperty('RecoveryLevel');
         expect(analysis.hasPurchase).toBe(true);
         expect(analysis.outline).toContain('trade_definition');
         expect(analysis.blockCount).toBeGreaterThan(10);
-        expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(true);
+        expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(false);
         expect(analysis.issues.some(issue => issue.text.includes('Defaulting to 3'))).toBe(false);
     });
 
     it('parses every gallery template into the current app schema', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual([
-            'sentinel',
-            'bastion',
-            'pendulum',
-            'weaver',
-        ]);
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
         FREE_BOT_TEMPLATES.forEach(template => {
             const analysis = analyzeStrategyXml(getFreeBotTemplate(template.kind).xml);
             expect(analysis.valid).toBe(true);
@@ -76,7 +73,7 @@ describe('xml-analyzer', () => {
     });
 
     it('normalizes RISE/FALL contracts to CALL/PUT', () => {
-        const xml = SENTINEL_BOT_XML.replace('>both<', '>RISE<');
+        const xml = SEED_BOT_XML.replace('>both<', '>RISE<');
         const analysis = analyzeStrategyXml(xml);
         expect(analysis.contract).toBe('CALL');
     });
@@ -93,7 +90,7 @@ describe('xml-analyzer', () => {
     });
 
     it('flags a missing symbol as an error', () => {
-        const xml = SENTINEL_BOT_XML.replace('>1HZ100V<', '><');
+        const xml = SEED_BOT_XML.replace('>1HZ100V<', '><');
         const analysis = analyzeStrategyXml(xml);
         expect(analysis.valid).toBe(true);
         expect(analysis.hasErrors).toBe(true);
@@ -101,7 +98,7 @@ describe('xml-analyzer', () => {
     });
 
     it('warns when the purchase blocks have no contract selected', () => {
-        const blankXml = SENTINEL_BOT_XML.split('>DIGITOVER<').join('><').split('>DIGITUNDER<').join('><');
+        const blankXml = SEED_BOT_XML.split('>DIGITOVER<').join('><').split('>DIGITUNDER<').join('><');
         const analysis = analyzeStrategyXml(blankXml);
         expect(analysis.issues.some(issue => issue.level === 'warn' && issue.text.includes('no contract selected'))).toBe(
             true
@@ -126,9 +123,9 @@ describe('Free Bots tab placement', () => {
 
 describe('created gallery bots (bots/*.xml standalone files)', () => {
     it('matches the in-app template exactly (modulo whitespace)', () => {
-        const filePath = path.join(__dirname, '../../../../bots/sentinel90_bot.xml');
+        const filePath = path.join(__dirname, '../../../../bots/rebound60_bot.xml');
         const fileXml = fs.readFileSync(filePath, 'utf8');
-        expect(normalizeXmlForDedup(fileXml)).toBe(normalizeXmlForDedup(SENTINEL_BOT_XML));
+        expect(normalizeXmlForDedup(fileXml)).toBe(normalizeXmlForDedup(SEED_BOT_XML));
     });
 
     it('every gallery bot ships a matching standalone file', () => {
@@ -140,87 +137,81 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
     });
 
     it('is a complete runnable structure: purchases in before_purchase, trade_again after', () => {
-        const analysis = analyzeStrategyXml(SENTINEL_BOT_XML);
+        const analysis = analyzeStrategyXml(SEED_BOT_XML);
         expect(analysis.hasBeforePurchase).toBe(true);
         expect(analysis.hasDuringPurchase).toBe(true);
         expect(analysis.hasAfterPurchase).toBe(true);
         expect(analysis.hasPurchase).toBe(true);
-        expect(SENTINEL_BOT_XML).toContain('type="trade_again"');
-        expect(SENTINEL_BOT_XML).toContain('type="check_sell"');
-        expect(SENTINEL_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITOVER</field>');
-        expect(SENTINEL_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITUNDER</field>');
-        expect(analysis.vars).toMatchObject({ Stake: 1, RecoveryStake1: 2, RecoveryStake2: 8.86, TakeProfit: 3, StopLoss: 12 });
+        expect(SEED_BOT_XML).toContain('type="trade_again"');
+        expect(SEED_BOT_XML).toContain('type="check_sell"');
+        expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITOVER</field>');
+        expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITUNDER</field>');
+        expect(analysis.vars).toMatchObject({ Stake: 1, BaseStake: 1, TakeProfit: 3, StopLoss: 5 });
         expect(analysis.restartOnError).toBe(true);
     });
 
     it('creates into the library and opens in Bot Builder in one flow', async () => {
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const template = getFreeBotTemplate('sentinel');
-        const bot = store.addTemplateXml(template.xml, template.fileName, 'sentinel');
+        const template = getFreeBotTemplate('rebound');
+        const bot = store.addTemplateXml(template.xml, template.fileName, 'rebound');
         expect(bot).not.toBeNull();
 
         await store.openBot(bot!.id);
         expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
-            expect.objectContaining({ id: bot!.id, xml: SENTINEL_BOT_XML })
+            expect.objectContaining({ id: bot!.id, xml: SEED_BOT_XML })
         );
         expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
         expect(store.canStartSelected).toBe(true);
     });
 });
 
-describe('Sentinel-90 recovery ladder at Run-once-at-start', () => {
+describe('Rebound-60 flat-stake setup at Run-once-at-start', () => {
     it('leads the gallery, with every stake editable at start', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual([
-            'sentinel',
-            'bastion',
-            'pendulum',
-            'weaver',
-        ]);
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
 
-        const bot = getFreeBotTemplate('sentinel');
+        const bot = getFreeBotTemplate('rebound');
         const analysis = analyzeStrategyXml(bot.xml);
         expect(bot.requiresEntryPoint).toBe(false);
         expect(analysis.vars).toMatchObject({
             Stake: 1,
             BaseStake: 1,
-            RecoveryStake1: 2,
-            RecoveryStake2: 8.86,
             PrevTotal: 0,
             TakeProfit: 3,
-            StopLoss: 12,
-            RecoveryLevel: 0,
-            Barrier: 0,
+            StopLoss: 5,
+            Barrier: 3,
             NextIsOver: 1,
-            TicksSinceExtreme: 0,
+            LowStreak: 0,
+            HighStreak: 0,
             Cooldown: 0,
         });
-        expect(bot.xml).toContain('id="b_init_rec1"');
-        expect(bot.xml).toContain('id="b_init_rec2"');
         expect(bot.xml).toContain('id="b_init_barrier"');
-        expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(true);
+        expect(bot.xml).not.toContain('RecoveryStake1');
+        expect(bot.xml).not.toContain('RecoveryLevel');
+        expect(analysis.issues.some(issue => issue.text.includes('Contract-switch recovery ladder detected'))).toBe(false);
     });
 
     it('loads a template straight into Bot Builder with no library detour', async () => {
         window.localStorage.clear();
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const template = getFreeBotTemplate('sentinel');
+        const template = getFreeBotTemplate('rebound');
 
-        await expect(store.loadTemplateToBuilder('sentinel')).resolves.toBe(true);
+        await expect(store.loadTemplateToBuilder('rebound')).resolves.toBe(true);
 
         expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
-            expect.objectContaining({ name: 'sentinel90_bot', xml: template.xml, save_type: 'local' })
+            expect.objectContaining({ name: 'rebound60_bot', xml: template.xml, save_type: 'local' })
         );
         expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
         expect(store.bots).toHaveLength(0);
     });
 
-    it('gates the primary leg on last_digit analysis and cools down after a bust', () => {
-        const xml = getFreeBotTemplate('sentinel').xml;
+    it('gates the primary leg on last_digit streak analysis and cools down after a loss', () => {
+        const xml = getFreeBotTemplate('rebound').xml;
         expect(xml).toContain('type="last_digit"');
-        expect(xml).toContain('TicksSinceExtreme');
-        expect(xml).toContain('id="b_bust_cooldown"');
+        expect(xml).toContain('LowStreak');
+        expect(xml).toContain('HighStreak');
+        expect(xml).toContain('id="b_loss_cooldown"');
         expect(xml).toContain('<field name="PURCHASE_LIST">');
     });
 });
@@ -235,7 +226,7 @@ describe('RootStore wiring (regression: blank Free Bots tab)', () => {
         expect(rootStore.tick_extinction).toBeInstanceOf(TickExtinctionLibraryStore);
         expect(Array.isArray(rootStore.tick_extinction.bots)).toBe(true);
 
-        expect(rootStore.tick_extinction.seedIfEmpty(SENTINEL_BOT_XML)).toBe(true);
+        expect(rootStore.tick_extinction.seedIfEmpty(SEED_BOT_XML)).toBe(true);
         expect(rootStore.tick_extinction.bots).toHaveLength(1);
         expect(rootStore.tick_extinction.selectedReport?.valid).toBe(true);
     });
@@ -253,30 +244,30 @@ describe('TickExtinctionLibraryStore', () => {
         window.localStorage.clear();
     });
 
-    it('seeds the bundled Sentinel-90 exactly once', () => {
+    it('seeds the bundled Rebound-60 exactly once', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
-        expect(store.seedIfEmpty(SENTINEL_BOT_XML)).toBe(true);
-        expect(store.seedIfEmpty(SENTINEL_BOT_XML)).toBe(false);
+        expect(store.seedIfEmpty(SEED_BOT_XML)).toBe(true);
+        expect(store.seedIfEmpty(SEED_BOT_XML)).toBe(false);
         expect(store.bots).toHaveLength(1);
-        expect(store.bots[0].galleryKind).toBe('sentinel');
-        expect(store.bots[0].name).toBe('sentinel90_bot');
+        expect(store.bots[0].galleryKind).toBe('rebound');
+        expect(store.bots[0].name).toBe('rebound60_bot');
     });
 
     it('dedupes identical XML and reuses gallery kinds', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
-        const first = store.addTemplateXml(getFreeBotTemplate('sentinel').xml, 'sentinel90_bot.xml', 'sentinel');
-        const second = store.addTemplateXml(getFreeBotTemplate('sentinel').xml, 'sentinel90_bot.xml', 'sentinel');
+        const first = store.addTemplateXml(getFreeBotTemplate('rebound').xml, 'rebound60_bot.xml', 'rebound');
+        const second = store.addTemplateXml(getFreeBotTemplate('rebound').xml, 'rebound60_bot.xml', 'rebound');
         expect(second?.id).toBe(first?.id);
         expect(store.bots).toHaveLength(1);
 
-        const dup = store.addXml(getFreeBotTemplate('sentinel').xml, 'another name.xml', 'import');
+        const dup = store.addXml(getFreeBotTemplate('rebound').xml, 'another name.xml', 'import');
         expect(dup?.id).toBe(first?.id);
         expect(store.bots).toHaveLength(1);
     });
 
     it('persists bots and reloads them in a new store instance', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
-        store.addXml(SENTINEL_BOT_XML, 'persisted_bot.xml', 'builder');
+        store.addXml(SEED_BOT_XML, 'persisted_bot.xml', 'builder');
 
         const reopened = new TickExtinctionLibraryStore(makeRootStoreMock());
         expect(reopened.bots).toHaveLength(1);
@@ -288,14 +279,14 @@ describe('TickExtinctionLibraryStore', () => {
         (rootStore.run_panel as { is_running: boolean }).is_running = true;
         const store = new TickExtinctionLibraryStore(rootStore);
 
-        expect(store.addXml(SENTINEL_BOT_XML, 'x.xml', 'builder')).toBeNull();
+        expect(store.addXml(SEED_BOT_XML, 'x.xml', 'builder')).toBeNull();
         expect(store.lastMessage).toContain('Stop the running bot');
     });
 
     it('imports XML files and rejects non-XML files', async () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
 
-        const xmlFile = new File([SENTINEL_BOT_XML], 'imported_bot.xml', { type: 'application/xml' });
+        const xmlFile = new File([SEED_BOT_XML], 'imported_bot.xml', { type: 'application/xml' });
         const added = await store.importFile(xmlFile);
         expect(added?.name).toBe('imported_bot');
 
@@ -307,12 +298,12 @@ describe('TickExtinctionLibraryStore', () => {
     it('opens a bot by passing a strategy object to load_modal and switching tabs', async () => {
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const bot = store.addXml(SENTINEL_BOT_XML, 'open_me.xml', 'builder');
+        const bot = store.addXml(SEED_BOT_XML, 'open_me.xml', 'builder');
         expect(bot).not.toBeNull();
 
         await store.openBot(bot!.id);
         expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
-            expect.objectContaining({ id: bot!.id, name: 'open_me', xml: SENTINEL_BOT_XML })
+            expect.objectContaining({ id: bot!.id, name: 'open_me', xml: SEED_BOT_XML })
         );
         expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(1);
     });
@@ -320,7 +311,7 @@ describe('TickExtinctionLibraryStore', () => {
     it('starts a valid bot through the real run path', async () => {
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const bot = store.addXml(SENTINEL_BOT_XML, 'starter.xml', 'builder');
+        const bot = store.addXml(SEED_BOT_XML, 'starter.xml', 'builder');
         expect(bot).not.toBeNull();
         expect(store.canStartSelected).toBe(true);
 
@@ -331,7 +322,7 @@ describe('TickExtinctionLibraryStore', () => {
     it('refuses to start a bot whose checks have errors', async () => {
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const broken = SENTINEL_BOT_XML.replace('>1HZ100V<', '><');
+        const broken = SEED_BOT_XML.replace('>1HZ100V<', '><');
         const bot = store.addXml(broken, 'broken.xml', 'import');
         expect(bot).not.toBeNull();
         expect(store.canStartSelected).toBe(false);
@@ -343,9 +334,9 @@ describe('TickExtinctionLibraryStore', () => {
 
     it('removing the selected bot selects the next one', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
-        const first = store.addXml(SENTINEL_BOT_XML, 'first.xml', 'builder');
-        const secondXml = SENTINEL_BOT_XML.replace('>8.86<', '>9.86<');
-        const second = store.addXml(secondXml, 'second.xml', 'gallery', 'sentinel');
+        const first = store.addXml(SEED_BOT_XML, 'first.xml', 'builder');
+        const secondXml = SEED_BOT_XML.replace('>5<', '>6<');
+        const second = store.addXml(secondXml, 'second.xml', 'gallery', 'rebound');
         expect(first).not.toBeNull();
         expect(second).not.toBeNull();
         expect(store.selectedId).toBe(second!.id);
