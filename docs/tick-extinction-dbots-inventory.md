@@ -12,7 +12,7 @@ ported onto this app's existing Blockly/MobX stores (`load_modal`,
 
 | DBots activity (source) | Ported behaviour | Where |
 | --- | --- | --- |
-| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three simple 3-run bots: Rebound-60, Momentum-70, ParityPulse-50. One analysed signal, then up to 3 consecutive attempts (no re-analysis, no cooldowns) with capped ×2 recovery stakes on a high-payout tier. Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at signal time. Execution-speed fix: `last_digit` is read once per tick into `Digit` and reused by every comparison (previously up to 10 API reads/tick) | `src/features/tick-extinction/gallery-templates.ts` |
+| Gallery catalogue (glyph, epithet, symbol/contract/duration) | `FREE_BOT_TEMPLATES` holds three simple 3-run bots: Rebound-60, Momentum-70, ParityPulse-50. One analysed signal, then up to 3 consecutive attempts (no re-analysis, no cooldowns) with capped ×2 recovery stakes on a high-payout tier. Trade definitions use `TYPE_LIST=both`; Over/Under side+barrier are preset per cycle in after-purchase, parity direction is chosen at signal time. Execution-speed fix: before-purchase does no digit read at all (buys the preset immediately); the single settlement read presets the next signal — no streak/cooldown waiting | `src/features/tick-extinction/gallery-templates.ts` |
 | Bundled bot `rebound60_bot.xml` (1HZ100V, 1 tick, 3-run reversion vars) | `SEED_BOT_XML` using current `BEFOREPURCHASE_STACK` schema; seeded into library on first visit (`te_rebound60`) | `gallery-templates.ts`, `library-store.ts#seedIfEmpty` |
 | `DBots.add()` — busy guard, 2 MB limit, name cleaning, whitespace-normalized dedupe, unshift + cap (40), select + toast | `TickExtinctionLibraryStore.addXml` with same guards; cap 40; persisted under `tick-extinction.library.v1` | `library-store.ts` |
 | `readFile()` import — size/XML-type rejection | `importFile()` (with `FileReader` fallback where `File.text()` is unavailable) | `library-store.ts` |
@@ -45,30 +45,30 @@ reason surface. Reuse `run-panel-store` flags (`is_running`,
 
 ## Phase 3 — Standalone analysis bots (shipped); Load-in-Builder flow
 
-The gallery holds three simple 3-run bots, all on Volatility 100 (1s) 1-tick digit
-contracts. One analysed signal starts a sequence of up to 3 consecutive attempts with
-no re-analysis and no cooldown waits; a loss advances the attempt with a ×2 stake
-(`RecoveryStake1`, then `RecoveryStake2`, both editable set-blocks in
-Run-once-at-start), any win (or a third straight loss) resets to `BaseStake` and a
-fresh signal. Execution speed: before-purchase reads `last_digit` once per tick into
-`Digit` and every streak/parity comparison reuses that variable (one API read per
-tick instead of up to 10), and there are no cooldown counters — recovery runs fire on
-the next tick. Over/Under side+barrier are preset in after-purchase (trade options
-evaluate at cycle start); parity direction is chosen at signal time and stored in
-`NextIsEven`. Base probabilities below are for independent uniform digits — the signal
-gate times entries only; live Deriv payouts are shown at purchase and are not
-guaranteed. Default session guard +$3/−$7 equals one full $1+$2+$4 sequence.
+The gallery holds three simple, fast 3-run bots, all on Volatility 100 (1s) 1-tick
+digit contracts, with **no waiting gates**: before-purchase never reads the digit and
+buys the preset side on the current tick, so there is effectively a trade every tick.
+The only `last_digit` read in each bot is at settlement (after-purchase), where the
+exit digit is snapshotted once into `Digit` and used for the single analysis per
+sequence that presets the next signal (side + primary barrier for Over/Under — set in
+after-purchase because trade options evaluate at cycle start — or `NextIsEven` for
+parity). One analysed signal then runs up to 3 consecutive attempts with no
+re-analysis: Run 1 at `BaseStake`; a loss advances to Run 2 at `RecoveryStake1`
+(default ×2) and Run 3 at `RecoveryStake2` (default ×2 again) on a high-payout
+recovery tier; any win (or a third straight loss) resets to `BaseStake` and presets
+the next signal from that settlement digit. All stakes/TP/SL are editable set-blocks
+in Run-once-at-start; gallery cards load straight into Bot Builder
+(`loadTemplateToBuilder`). Base probabilities are for independent uniform digits —
+the preset only chooses direction; live Deriv payouts are shown at purchase and are
+not guaranteed. Default session guard +$3/−$7 equals one full $1+$2+$4 sequence.
 
-- **Rebound-60** — reversion signal (Digit Over 3 / Under 6, 60% tier): presets against
-  the streak state (low streak → Over 3, high streak → Under 6), buys Run 1 after 3
-  consecutive digits in the losing band. Recovery runs 2–3 switch to the high-payout
-  tier Over 5 / Under 4 (40%) at ×2, ×2 stakes.
-- **Momentum-70** — trend signal (Digit Over 2 / Under 7, 70% tier): presets WITH the
-  streak state (high streak → Over 2, low streak → Under 7), buys Run 1 after 3
-  consecutive trend digits. Same Over 5 / Under 4 ×2 recovery.
-- **ParityPulse-50** — counter-parity signal (Digit Even/Odd, 50% tier, high payout):
-  after 4 consecutive evens the signal is Digit Odd (and vice versa). Recovery runs
-  stay on the same high-payout parity at ×2, ×2 stakes.
+- **Rebound-60** — presets AGAINST the settlement digit half (Digit 5–9 → Digit Under 6,
+  Digit 0–4 → Digit Over 3; 60% tier). Recovery tier Over 5 / Under 4 (40%) at ×2 stakes.
+- **Momentum-70** — presets WITH the settlement digit half (Digit 5–9 → Digit Over 2,
+  Digit 0–4 → Digit Under 7; 70% tier). Same Over 5 / Under 4 ×2 recovery.
+- **ParityPulse-50** — presets the OPPOSITE parity to the settlement digit (even exit →
+  Digit Odd next, odd exit → Digit Even next; 50% tier, high payout). Recovery stays on
+  the same parity at ×2 stakes.
 
 Still future work under this heading: DBots-style external Entry Points and
 Auto Scan coordination (scanner proposes entries; a runner wrapper starts

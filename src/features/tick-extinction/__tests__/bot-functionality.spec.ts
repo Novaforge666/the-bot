@@ -117,8 +117,6 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
             StopLoss: 7,
             Barrier: 3,
             NextIsOver: 1,
-            LowStreak: 0,
-            HighStreak: 0,
             Digit: 0,
             Attempt: 0,
         },
@@ -137,8 +135,6 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
             StopLoss: 7,
             Barrier: 2,
             NextIsOver: 1,
-            LowStreak: 0,
-            HighStreak: 0,
             Digit: 0,
             Attempt: 0,
         },
@@ -155,8 +151,6 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
             PrevTotal: 0,
             TakeProfit: 3,
             StopLoss: 7,
-            EvenStreak: 0,
-            OddStreak: 0,
             Digit: 0,
             Attempt: 0,
             NextIsEven: 1,
@@ -274,7 +268,8 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
     expect(purchases.length).toBeGreaterThanOrEqual(2);
     expect(new Set(purchases.map(p => directField(p, 'PURCHASE_LIST')))).toEqual(new Set(expected.purchaseContracts));
 
-    // PrevTotal snapshot + last_digit analysis in before-purchase.
+    // PrevTotal snapshot in before-purchase; the single last_digit read lives in after-purchase
+    // (speed: before-purchase buys the preset side immediately, no digit API read, no waiting gate).
     const before = firstBlock(doc, 'before_purchase')!;
     const beforeSets = Array.from(before.getElementsByTagName('block')).filter(
         b => b.getAttribute('type') === 'variables_set'
@@ -282,7 +277,9 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
     expect(
         beforeSets.some(b => elementChildren(b).find(c => c.localName === 'field')?.textContent === 'PrevTotal')
     ).toBe(true);
-    expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(true);
+    expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(false);
+    const after = firstBlock(doc, 'after_purchase')!;
+    expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(true);
 
     // Stakes are capped editable variables (Base/RecoveryStake1/RecoveryStake2): the x2 ladder is
     // data set in Run-once-at-start, never a math_arithmetic multiplication in the run loop.
@@ -302,15 +299,23 @@ describe('every gallery bot is functional', () => {
         });
     });
 
-    it('every bot reads last_digit ONCE per tick (Digit snapshot) with no cooldown waits', () => {
+    it('every bot is no-wait: exactly ONE last_digit read (at settlement), no streak/cooldown vars', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const doc = parseXml(getFreeBotTemplate(template.kind).xml);
-            // One snapshot in before_purchase + one in after_purchase; all comparisons reuse Digit.
-            expect(blocksByType(doc, 'last_digit')).toHaveLength(2);
+            expect(blocksByType(doc, 'last_digit')).toHaveLength(1);
             const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
             expect(varNames).toContain('Digit');
             expect(varNames).not.toContain('Cooldown');
+            expect(varNames).not.toContain('LowStreak');
+            expect(varNames).not.toContain('HighStreak');
+            expect(varNames).not.toContain('EvenStreak');
+            expect(varNames).not.toContain('OddStreak');
             expect(blocksByType(doc, 'math_arithmetic')).toHaveLength(0);
+            // Before-purchase buys immediately: no last_digit read there.
+            const before = firstBlock(doc, 'before_purchase')!;
+            expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
+                false
+            );
         });
     });
 
@@ -332,38 +337,38 @@ describe('every gallery bot is functional', () => {
         });
     });
 
-    it('Rebound-60 presets Over 3 / Under 6 primary and Over 5 / Under 4 recovery', () => {
+    it('Rebound-60 presets Over 3 / Under 6 against the settlement digit half, recovery Over 5 / Under 4', () => {
         const doc = parseXml(getFreeBotTemplate('rebound').xml);
-        expect(setNumberById(doc, 'b_win_end_primary_barrier_over')).toBe(3);
-        expect(setNumberById(doc, 'b_win_end_primary_barrier_under')).toBe(6);
+        expect(setNumberById(doc, 'b_win_end_signal_barrier_over')).toBe(3);
+        expect(setNumberById(doc, 'b_win_end_signal_barrier_under')).toBe(6);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
         expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_under')).toBe(4);
     });
 
-    it('Momentum-70 presets Over 2 / Under 7 primary and Over 5 / Under 4 recovery', () => {
+    it('Momentum-70 presets Over 2 / Under 7 with the settlement digit half, recovery Over 5 / Under 4', () => {
         const doc = parseXml(getFreeBotTemplate('momentum').xml);
-        expect(setNumberById(doc, 'b_win_end_primary_barrier_over')).toBe(2);
-        expect(setNumberById(doc, 'b_win_end_primary_barrier_under')).toBe(7);
+        expect(setNumberById(doc, 'b_win_end_signal_barrier_over')).toBe(2);
+        expect(setNumberById(doc, 'b_win_end_signal_barrier_under')).toBe(7);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
     });
 
-    it('ParityPulse-50 has no barrier, chooses parity at signal time and stays on it for recovery', () => {
+    it('ParityPulse-50 has no barrier and presets the opposite parity to the settlement digit', () => {
         const doc = parseXml(getFreeBotTemplate('paritypulse').xml);
         const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
         expect(varNames).not.toContain('Barrier');
         expect(varNames).toContain('NextIsEven');
-        expect(setNumberById(doc, 'b_parity_sig_odd_set')).toBe(0);
-        expect(setNumberById(doc, 'b_parity_sig_even_set')).toBe(1);
+        expect(setNumberById(doc, 'b_win_end_signal_odd')).toBe(0);
+        expect(setNumberById(doc, 'b_win_end_signal_even')).toBe(1);
     });
 
-    it('analysis inspects last_digit before buying', () => {
+    it('analysis reads last_digit at settlement to preset the next signal', () => {
         FREE_BOT_TEMPLATES.forEach(template => {
             const doc = parseXml(getFreeBotTemplate(template.kind).xml);
-            const before = firstBlock(doc, 'before_purchase')!;
-            expect(Array.from(before.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
+            const after = firstBlock(doc, 'after_purchase')!;
+            expect(Array.from(after.getElementsByTagName('block')).some(b => b.getAttribute('type') === 'last_digit')).toBe(
                 true
             );
         });

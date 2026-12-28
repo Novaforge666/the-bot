@@ -44,11 +44,11 @@ const FEATURES = [
     },
     {
         title: 'Analysis you can read',
-        text: 'Every bot states its exact legs up front — one analysed signal, three consecutive runs, capped ×2 recovery — on its card, in your library, and in the Checks panel.',
+        text: 'Every bot states its exact legs up front — one settlement-digit analysis, three consecutive runs with no waiting, capped ×2 recovery — on its card, in your library, and in the Checks panel.',
     },
     {
         title: 'Stakes your way',
-        text: 'BaseStake, RecoveryStake1 and RecoveryStake2 (default ×2, ×2) live in Run-once-at-start. A loss advances to the next run on a high-payout recovery contract; a win or third loss resets to BaseStake for a fresh signal. TP/SL guard the session.',
+        text: 'BaseStake, RecoveryStake1 and RecoveryStake2 (default ×2, ×2) live in Run-once-at-start. Runs fire back-to-back every tick — no streak waiting, no cooldowns. A loss advances on a high-payout recovery contract; a win or third loss resets for the next signal. TP/SL guard the session.',
     },
     {
         title: 'One-click load',

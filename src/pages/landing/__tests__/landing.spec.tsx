@@ -35,7 +35,7 @@ describe('LandingPage', () => {
         expect(screen.getByRole('heading', { name: 'ParityPulse-50' })).toBeTruthy();
         expect(screen.getAllByText(/RecoveryStake1/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/3 consecutive attempts/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/read ONCE per tick|reads last digit ONCE|one digit read per tick/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/no waiting gates/).length).toBeGreaterThan(0);
         expect(screen.queryByRole('heading', { name: 'Pythia' })).toBeNull();
     });
 

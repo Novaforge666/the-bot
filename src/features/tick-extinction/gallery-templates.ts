@@ -36,7 +36,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Rebound-60',
         epithet: 'The 3-Run Reversion',
         description:
-            'Simple 3-run bot on Volatility 100 (1s). Analysis happens ONCE per sequence: consecutive low digits (0–2) or high digits (7–9) preset the next signal against the band — a low exit presets Digit Over 3, a high exit presets Digit Under 6 (60% tier, better payout than a 90% shell) — and the bot waits for 3 consecutive digits in that side’s losing band. Then it runs up to 3 consecutive attempts with NO re-analysis and NO cooldown: Run 1 at BaseStake ($1), and on a loss Run 2 at RecoveryStake1 ($2, ×2) and Run 3 at RecoveryStake2 ($4, ×2 again) switch to the high-payout recovery tier Digit Over 5 / Under 4 (40% tier). Any win ends the sequence and resets to BaseStake for a fresh signal. Fast execution: the last digit is read ONCE per tick into the Digit variable (every comparison reuses it), so analysis/purchase happen back-to-back each tick. All values (BaseStake, RecoveryStake1/2, barriers preset per leg, TakeProfit +$3 / StopLoss −$7 — the default max loss of one full 3-run sequence at default stakes) are editable in Run-once-at-start. Demo-test first: on independent digits the signal gate times entries, it does not change the base probabilities; live Deriv payouts are shown at purchase and are not guaranteed.',
+            'Simple and fast 3-run bot on Volatility 100 (1s) — no waiting gates, a trade on essentially every tick. Analysis happens ONCE per sequence at settlement: the exit digit is read once into Digit; a high exit digit (5–9) presets the next signal AGAINST it (Digit Under 6), a low exit digit (0–4) presets Digit Over 3 — the 60% tier with a better payout than a 90% shell. Run 1 fires on the very next tick at BaseStake ($1). Then up to 3 consecutive attempts with NO re-analysis: a loss moves to Run 2 at RecoveryStake1 ($2, ×2) and Run 3 at RecoveryStake2 ($4, ×2 again) on the high-payout recovery tier Digit Over 5 / Under 4 (40% tier, same side). Any win — or a third straight loss — ends the sequence, resets to BaseStake, presets the next signal from that settlement digit, and Run 1 of the next sequence fires on the next tick. Before-purchase does no digit API read at all (the preset side is bought immediately), so timing is never lost waiting. All values (BaseStake, RecoveryStake1/2, TakeProfit +$3 / StopLoss −$7 = one full $1+$2+$4 sequence at defaults) are editable in Run-once-at-start. Demo-test first: digits are independent, so the preset only chooses direction — it cannot change the 60% / 40% base probabilities; live Deriv payouts are shown at purchase and are not guaranteed.',
         fileName: 'rebound60_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER / DIGITUNDER',
@@ -53,7 +53,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'Momentum-70',
         epithet: 'The 3-Run Trend',
         description:
-            'Simple 3-run bot on Volatility 100 (1s). Analysis happens ONCE per sequence: consecutive high digits (7–9) or low digits (0–2) preset the next signal WITH the band — a high exit presets Digit Over 2, a low exit presets Digit Under 7 (70% tier) — and the bot waits for 3 consecutive digits in that trend band. Then it runs up to 3 consecutive attempts with NO re-analysis and NO cooldown: Run 1 at BaseStake ($1), and on a loss Run 2 at RecoveryStake1 ($2, ×2) and Run 3 at RecoveryStake2 ($4, ×2 again) switch to the high-payout recovery tier Digit Over 5 / Under 4 (40% tier). Any win ends the sequence and resets to BaseStake for a fresh signal. Fast execution: the last digit is read ONCE per tick into the Digit variable (every comparison reuses it), so analysis/purchase happen back-to-back each tick. All values (BaseStake, RecoveryStake1/2, barriers preset per leg, TakeProfit +$3 / StopLoss −$7 — the default max loss of one full 3-run sequence at default stakes) are editable in Run-once-at-start. Demo-test first: on independent digits the signal gate times entries, it does not change the base probabilities; live Deriv payouts are shown at purchase and are not guaranteed.',
+            'Simple and fast 3-run bot on Volatility 100 (1s) — no waiting gates, a trade on essentially every tick. Analysis happens ONCE per sequence at settlement: the exit digit is read once into Digit; a high exit digit (5–9) presets the next signal WITH it (Digit Over 2), a low exit digit (0–4) presets Digit Under 7 — the 70% tier. Run 1 fires on the very next tick at BaseStake ($1). Then up to 3 consecutive attempts with NO re-analysis: a loss moves to Run 2 at RecoveryStake1 ($2, ×2) and Run 3 at RecoveryStake2 ($4, ×2 again) on the high-payout recovery tier Digit Over 5 / Under 4 (40% tier, same side). Any win — or a third straight loss — ends the sequence, resets to BaseStake, presets the next signal from that settlement digit, and Run 1 of the next sequence fires on the next tick. Before-purchase does no digit API read at all (the preset side is bought immediately), so timing is never lost waiting. All values (BaseStake, RecoveryStake1/2, TakeProfit +$3 / StopLoss −$7 = one full $1+$2+$4 sequence at defaults) are editable in Run-once-at-start. Demo-test first: digits are independent, so the preset only chooses direction — it cannot change the 70% / 40% base probabilities; live Deriv payouts are shown at purchase and are not guaranteed.',
         fileName: 'momentum70_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER / DIGITUNDER',
@@ -70,7 +70,7 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         name: 'ParityPulse-50',
         epithet: 'The 3-Run Parity',
         description:
-            'Simple 3-run bot on Volatility 100 (1s). Analysis happens ONCE per sequence: the bot counts consecutive even and odd digits (read once per tick into the Digit variable). After 4 consecutive evens the signal is Digit Odd; after 4 consecutive odds the signal is Digit Even (50% tier, high payout tier). Then it runs up to 3 consecutive attempts with NO re-analysis and NO cooldown: Run 1 at BaseStake ($1), and on a loss Run 2 at RecoveryStake1 ($2, ×2) and Run 3 at RecoveryStake2 ($4, ×2 again) stay on the same high-payout parity contract, so one recovery win covers the earlier losses. Any win ends the sequence and resets to BaseStake for a fresh signal. Fast execution: one digit read per tick, purchases back-to-back every tick once a signal fires. All values (BaseStake, RecoveryStake1/2, TakeProfit +$3 / StopLoss −$7 — the default max loss of one full 3-run sequence at default stakes) are editable in Run-once-at-start. Demo-test first: on independent digits the streak gate times entries, it does not change the 50% base probability; live Deriv payouts are shown at purchase and are not guaranteed.',
+            'Simple and fast 3-run bot on Volatility 100 (1s) — no waiting gates, a trade on essentially every tick. Analysis happens ONCE per sequence at settlement: the exit digit is read once into Digit and the next signal is preset to the OPPOSITE parity (even exit digit → next buy Digit Odd; odd exit digit → next buy Digit Even) — the 50% tier with a high payout. Run 1 fires on the very next tick at BaseStake ($1) on that preset parity. Then up to 3 consecutive attempts with NO re-analysis: a loss moves to Run 2 at RecoveryStake1 ($2, ×2) and Run 3 at RecoveryStake2 ($4, ×2 again) on the SAME high-payout parity contract, so one recovery win covers the earlier losses. Any win — or a third straight loss — ends the sequence, resets to BaseStake, presets the next parity from that settlement digit, and Run 1 of the next sequence fires on the next tick. Before-purchase does no digit API read at all (the preset parity is bought immediately), so timing is never lost waiting. All values (BaseStake, RecoveryStake1/2, TakeProfit +$3 / StopLoss −$7 = one full $1+$2+$4 sequence at defaults) are editable in Run-once-at-start. Demo-test first: digits are independent, so the preset only chooses direction — it cannot change the 50% base probability; live Deriv payouts are shown at purchase and are not guaranteed.',
         fileName: 'paritypulse50_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITEVEN / DIGITODD',
@@ -116,9 +116,6 @@ const setVarXml = (blockId: string, varId: string, varName: string, valueXml: st
 const setConstXml = (blockId: string, varId: string, varName: string, value: number): string =>
     setVarXml(blockId, varId, varName, numXml(value));
 
-const changeXml = (blockId: string, varId: string, varName: string, delta: number): string =>
-    `<block type="math_change" id="${blockId}"><field name="VAR" id="${varId}">${varName}</field><value name="DELTA">${numXml(delta)}</value></block>`;
-
 /** Nest statement blocks into a `<next>` chain, first block outermost. Only pass single-root blocks — chaining an already-chained string would add a second <next> to its first block. */
 const chainXml = (blocks: string[]): string =>
     blocks.reduceRight((next, block) => (next ? block.replace(/<\/block>$/, `<next>${next}</next></block>`) : block), '');
@@ -134,34 +131,32 @@ const ifXml = (id: string, condition: string, doBlocks: string, elseBlocks?: str
 const eqVarXml = (varId: string, varName: string, value: number, id: string): string =>
     compareXml('EQ', varGetXml(varId, varName), numXml(value), id);
 
-const gteVarXml = (varId: string, varName: string, value: number, id: string): string =>
-    compareXml('GTE', varGetXml(varId, varName), numXml(value), id);
-
 /**
- * Speed fix: Bot.getLastDigit() performs a ticks API request per call, so
- * reading it once per tick into `Digit` and comparing the variable locally
- * removes the repeated network round-trips that slowed analysis/purchase.
+ * Speed: Bot.getLastDigit() makes a ticks API request per call. The bots read
+ * it exactly ONCE per sequence (at settlement, to preset the next signal) and
+ * before-purchase never reads it at all — it just buys the preset side, so no
+ * tick is ever spent re-reading the digit or waiting for a gate.
  */
-const digitSnapshotXml = (blockId: string): string =>
-    setVarXml(blockId, 'v_digit', 'Digit', '<block type="last_digit"></block>');
+const digitSnapshotXml = (): string =>
+    setVarXml('b_after_digit', 'v_digit', 'Digit', '<block type="last_digit"></block>');
 
 const digitVarCompareXml = (op: string, digit: number, id: string): string =>
     compareXml(op, varGetXml('v_digit', 'Digit'), numXml(digit), id);
 
-/** Parity of the snapshotted Digit via the registered modulo block: remainder 0 = even, 1 = odd. */
-const parityVarConditionXml = (prefix: string, remainder: number): string =>
+/** Parity of the snapshotted settlement Digit via the registered modulo block: remainder 0 = even. */
+const digitEvenXml = (prefix: string): string =>
     compareXml(
         'EQ',
         `<block type="math_modulo" id="${prefix}_mod"><value name="DIVIDEND">${varGetXml(
             'v_digit',
             'Digit'
         )}</value><value name="DIVISOR">${numXml(2)}</value></block>`,
-        numXml(remainder),
+        numXml(0),
         `${prefix}_cmp`
     );
 
 // Snapshot cumulative profit before this cycle's purchase so after_purchase
-// can tell a win from a loss (total_profit < PrevTotal).
+// can tell a win from a loss (total_profit < PrevTotal). Local read, no API.
 const snapshotXml = (): string =>
     setVarXml('b_snapshot_total', 'v_prevtotal', 'PrevTotal', '<block type="total_profit"></block>');
 
@@ -183,125 +178,6 @@ const limitsGuardXml = (): string =>
     )}</value></block></value><statement name="DO0"><block type="trade_again" id="b_trade_again"></block></statement></block>`;
 
 const DURING_PURCHASE_BLOCK = `<block type="during_purchase" id="b_during" deletable="false" x="720" y="0"><statement name="DURING_PURCHASE_STACK"><block type="controls_if" id="b_check_sell"><value name="IF0"><block type="check_sell"></block></value></block></statement></block>`;
-
-// ---------------------------------------------------------------------------
-// Shared streak counters (all read the snapshotted Digit variable — one
-// last_digit API read per tick, reused by every comparison)
-// ---------------------------------------------------------------------------
-
-/** Consecutive-tick streak counter: +1 while the condition holds on Digit, else reset to 0. */
-const streakCounterXml = (prefix: string, varId: string, varName: string, conditionXml: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        conditionXml,
-        changeXml(`${prefix}_inc`, varId, varName, 1),
-        setConstXml(`${prefix}_reset`, varId, varName, 0)
-    );
-
-const lowBandCounterXml = (prefix: string): string =>
-    streakCounterXml(`${prefix}_low`, 'v_lowstreak', 'LowStreak', digitVarCompareXml('LTE', 2, `${prefix}_low_cmp`));
-
-const highBandCounterXml = (prefix: string): string =>
-    streakCounterXml(`${prefix}_high`, 'v_highstreak', 'HighStreak', digitVarCompareXml('GTE', 7, `${prefix}_high_cmp`));
-
-const evenStreakCounterXml = (prefix: string): string =>
-    streakCounterXml(`${prefix}_even`, 'v_evenstreak', 'EvenStreak', parityVarConditionXml(`${prefix}_even`, 0));
-
-const oddStreakCounterXml = (prefix: string): string =>
-    streakCounterXml(`${prefix}_odd`, 'v_oddstreak', 'OddStreak', parityVarConditionXml(`${prefix}_odd`, 1));
-
-// ---------------------------------------------------------------------------
-// Shared after-purchase fragments
-// ---------------------------------------------------------------------------
-
-const lostConditionXml = (id: string): string =>
-    compareXml('LT', '<block type="total_profit"></block>', varGetXml('v_prevtotal', 'PrevTotal'), id);
-
-/** Recovery tier preset: same side as the signal, high-payout barrier Over 5 / Under 4. */
-const recoveryPresetXml = (prefix: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
-        setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', 5),
-        setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', 4)
-    );
-
-/**
- * Preset the next primary signal from the streak state (exit digit already
- * counted in after-purchase): the bot's signal streak picks the side; with
- * no live streak the previous side is kept but its PRIMARY barrier restored.
- */
-const primaryPresetXml = (
-    prefix: string,
-    overBarrier: number,
-    underBarrier: number,
-    overStreak: [string, string],
-    underStreak: [string, string]
-): string =>
-    ifXml(
-        `${prefix}_if_over_streak`,
-        gteVarXml(overStreak[0], overStreak[1], 3, `${prefix}_cmp_over_streak`),
-        chainXml([
-            setConstXml(`${prefix}_next_over`, 'v_nextover', 'NextIsOver', 1),
-            setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', overBarrier),
-        ]),
-        ifXml(
-            `${prefix}_if_under_streak`,
-            gteVarXml(underStreak[0], underStreak[1], 3, `${prefix}_cmp_under_streak`),
-            chainXml([
-                setConstXml(`${prefix}_next_under`, 'v_nextover', 'NextIsOver', 0),
-                setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', underBarrier),
-            ]),
-            ifXml(
-                `${prefix}_if_keep_side`,
-                eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp_keep_side`),
-                setConstXml(`${prefix}_restore_barrier_over`, 'v_barrier', 'Barrier', overBarrier),
-                setConstXml(`${prefix}_restore_barrier_under`, 'v_barrier', 'Barrier', underBarrier)
-            )
-        )
-    );
-
-/** End a 3-run sequence (win, or third loss): back to Attempt 0 at BaseStake with the next primary signal preset. */
-const endSequenceXml = (
-    prefix: string,
-    overBarrier: number,
-    underBarrier: number,
-    overStreak: [string, string],
-    underStreak: [string, string]
-): string =>
-    chainXml([
-        setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
-        setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        primaryPresetXml(`${prefix}_primary`, overBarrier, underBarrier, overStreak, underStreak),
-    ]);
-
-/** Advance a 3-run sequence after a loss: Attempt 0→1 (×2) or 1→2 (×2 again) on the recovery tier; Attempt 2 ends it. */
-const advanceSequenceXml = (
-    prefix: string,
-    overBarrier: number,
-    underBarrier: number,
-    overStreak: [string, string],
-    underStreak: [string, string]
-): string =>
-    ifXml(
-        `${prefix}_if_attempt0`,
-        eqVarXml('v_attempt', 'Attempt', 0, `${prefix}_cmp_attempt0`),
-        chainXml([
-            setConstXml(`${prefix}_rec1_attempt`, 'v_attempt', 'Attempt', 1),
-            setVarXml(`${prefix}_rec1_stake`, 'v_stake', 'Stake', varGetXml('v_rec1', 'RecoveryStake1')),
-            recoveryPresetXml(`${prefix}_rec1_preset`),
-        ]),
-        ifXml(
-            `${prefix}_if_attempt1`,
-            eqVarXml('v_attempt', 'Attempt', 1, `${prefix}_cmp_attempt1`),
-            chainXml([
-                setConstXml(`${prefix}_rec2_attempt`, 'v_attempt', 'Attempt', 2),
-                setVarXml(`${prefix}_rec2_stake`, 'v_stake', 'Stake', varGetXml('v_rec2', 'RecoveryStake2')),
-                recoveryPresetXml(`${prefix}_rec2_preset`),
-            ]),
-            endSequenceXml(`${prefix}_bust_end`, overBarrier, underBarrier, overStreak, underStreak)
-        )
-    );
 
 // ---------------------------------------------------------------------------
 // Trade-definition head (shared shape; TYPE_LIST "both" lets purchase blocks
@@ -336,8 +212,11 @@ const beforeBlockXml = (stack: string): string =>
 const afterBlockXml = (stack: string): string =>
     `<block type="after_purchase" id="b_after" deletable="false" x="720" y="248"><statement name="AFTERPURCHASE_STACK">${stack}</statement></block>`;
 
+const lostConditionXml = (id: string): string =>
+    compareXml('LT', '<block type="total_profit"></block>', varGetXml('v_prevtotal', 'PrevTotal'), id);
+
 // ---------------------------------------------------------------------------
-// Shared Over/Under 3-run sequence
+// Over/Under 3-run sequence (Rebound-60 + Momentum-70)
 // ---------------------------------------------------------------------------
 
 const overUnderVariables: Array<[id: string, name: string]> = [
@@ -350,8 +229,6 @@ const overUnderVariables: Array<[id: string, name: string]> = [
     ['v_sl', 'StopLoss'],
     ['v_barrier', 'Barrier'],
     ['v_nextover', 'NextIsOver'],
-    ['v_lowstreak', 'LowStreak'],
-    ['v_highstreak', 'HighStreak'],
     ['v_digit', 'Digit'],
     ['v_attempt', 'Attempt'],
 ];
@@ -366,94 +243,104 @@ const overUnderInitVars = (barrier: number) => [
     { id: 'v_sl', name: 'StopLoss', value: 7, blockId: 'b_init_sl' },
     { id: 'v_barrier', name: 'Barrier', value: barrier, blockId: 'b_init_barrier' },
     { id: 'v_nextover', name: 'NextIsOver', value: 1, blockId: 'b_init_nextover' },
-    { id: 'v_lowstreak', name: 'LowStreak', value: 0, blockId: 'b_init_lowstreak' },
-    { id: 'v_highstreak', name: 'HighStreak', value: 0, blockId: 'b_init_highstreak' },
     { id: 'v_digit', name: 'Digit', value: 0, blockId: 'b_init_digit' },
     { id: 'v_attempt', name: 'Attempt', value: 0, blockId: 'b_init_attempt' },
 ];
 
+/** Recovery tier preset: same side as the signal, high-payout barrier Over 5 / Under 4. */
+const recoveryPresetXml = (prefix: string): string =>
+    ifXml(
+        `${prefix}_if`,
+        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
+        setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', 5),
+        setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', 4)
+    );
+
 /**
- * Before-purchase decision: Attempt 0 waits for the analysed signal streak;
- * Attempts 1–2 (recovery runs) buy the same side immediately — no
- * re-analysis, no cooldown — so the 3 runs fire back-to-back.
+ * The single analysis per sequence, from the settlement digit:
+ *  - with the band (Momentum): Digit>=5 -> Over primary, Digit<=4 -> Under primary.
+ *  - against the band (Rebound): Digit>=5 -> Under primary, Digit<=4 -> Over primary.
  */
-const sequenceDecisionXml = (
-    prefix: string,
-    overStreak: [string, string],
-    underStreak: [string, string]
-): string => {
-    const signalBranch = ifXml(
-        `${prefix}_if_signal_side`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp_signal_side`),
+const signalPresetXml = (prefix: string, overBarrier: number, underBarrier: number, against: boolean): string => {
+    const overChain = chainXml([
+        setConstXml(`${prefix}_next_over`, 'v_nextover', 'NextIsOver', 1),
+        setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', overBarrier),
+    ]);
+    const underChain = chainXml([
+        setConstXml(`${prefix}_next_under`, 'v_nextover', 'NextIsOver', 0),
+        setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', underBarrier),
+    ]);
+
+    return ifXml(
+        `${prefix}_if`,
+        digitVarCompareXml('GTE', 5, `${prefix}_cmp_digit`),
+        against ? underChain : overChain,
+        against ? overChain : underChain
+    );
+};
+
+/** End a sequence (any win, or third loss): Attempt 0 at BaseStake, next signal preset — Run 1 fires next tick. */
+const endSequenceXml = (prefix: string, overBarrier: number, underBarrier: number, against: boolean): string =>
+    chainXml([
+        setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
+        setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+        signalPresetXml(`${prefix}_signal`, overBarrier, underBarrier, against),
+    ]);
+
+/** After a loss: Attempt 0->1 (RecoveryStake1) or 1->2 (RecoveryStake2), recovery tier; Attempt 2 ends the sequence. */
+const advanceSequenceXml = (prefix: string, overBarrier: number, underBarrier: number, against: boolean): string =>
+    ifXml(
+        `${prefix}_if_attempt0`,
+        eqVarXml('v_attempt', 'Attempt', 0, `${prefix}_cmp_attempt0`),
+        chainXml([
+            setConstXml(`${prefix}_rec1_attempt`, 'v_attempt', 'Attempt', 1),
+            setVarXml(`${prefix}_rec1_stake`, 'v_stake', 'Stake', varGetXml('v_rec1', 'RecoveryStake1')),
+            recoveryPresetXml(`${prefix}_rec1_preset`),
+        ]),
         ifXml(
-            `${prefix}_if_over_streak`,
-            gteVarXml(overStreak[0], overStreak[1], 3, `${prefix}_cmp_over_streak`),
-            purchaseXml('DIGITOVER', `${prefix}_buy_over`)
-        ),
-        ifXml(
-            `${prefix}_if_under_streak`,
-            gteVarXml(underStreak[0], underStreak[1], 3, `${prefix}_cmp_under_streak`),
-            purchaseXml('DIGITUNDER', `${prefix}_buy_under`)
+            `${prefix}_if_attempt1`,
+            eqVarXml('v_attempt', 'Attempt', 1, `${prefix}_cmp_attempt1`),
+            chainXml([
+                setConstXml(`${prefix}_rec2_attempt`, 'v_attempt', 'Attempt', 2),
+                setVarXml(`${prefix}_rec2_stake`, 'v_stake', 'Stake', varGetXml('v_rec2', 'RecoveryStake2')),
+                recoveryPresetXml(`${prefix}_rec2_preset`),
+            ]),
+            endSequenceXml(`${prefix}_bust_end`, overBarrier, underBarrier, against)
         )
     );
 
-    const recoveryBranch = ifXml(
-        `${prefix}_if_recovery_side`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp_recovery_side`),
-        purchaseXml('DIGITOVER', `${prefix}_buy_recovery_over`),
-        purchaseXml('DIGITUNDER', `${prefix}_buy_recovery_under`)
-    );
-
-    return ifXml(
-        `${prefix}_if_attempt0`,
-        eqVarXml('v_attempt', 'Attempt', 0, `${prefix}_cmp_attempt0`),
-        signalBranch,
-        recoveryBranch
-    );
-};
-
-const buildOverUnderBefore = (prefix: string, overStreak: [string, string], underStreak: [string, string]): string =>
+/** Before-purchase: buy the preset side immediately. No digit read, no gate, no wait — every tick is a run. */
+const buildOverUnderBefore = (prefix: string): string =>
     beforeBlockXml(
         chainXml([
             snapshotXml(),
-            digitSnapshotXml('b_snapshot_digit'),
-            lowBandCounterXml('b_cnt'),
-            highBandCounterXml('b_cnt'),
-            sequenceDecisionXml(prefix, overStreak, underStreak),
+            ifXml(
+                `${prefix}_if_side`,
+                eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp_side`),
+                purchaseXml('DIGITOVER', `${prefix}_buy_over`),
+                purchaseXml('DIGITUNDER', `${prefix}_buy_under`)
+            ),
         ])
     );
 
-/** After-purchase: count the exit digit once, then advance/end the sequence (win or third loss resets to a fresh signal). */
-const buildOverUnderAfter = (
-    overBarrier: number,
-    underBarrier: number,
-    overStreak: [string, string],
-    underStreak: [string, string]
-): string => {
+/** After-purchase: read the settlement digit once, advance/end the sequence, limits guard. */
+const buildOverUnderAfter = (overBarrier: number, underBarrier: number, against: boolean): string => {
     const transition = ifXml(
         'b_after_loss_if',
         lostConditionXml('b_after_cmp_loss'),
-        advanceSequenceXml('b_advance', overBarrier, underBarrier, overStreak, underStreak),
-        endSequenceXml('b_win_end', overBarrier, underBarrier, overStreak, underStreak)
+        advanceSequenceXml('b_advance', overBarrier, underBarrier, against),
+        endSequenceXml('b_win_end', overBarrier, underBarrier, against)
     );
 
-    return afterBlockXml(
-        chainXml([
-            digitSnapshotXml('b_after_digit'),
-            lowBandCounterXml('b_after_cnt'),
-            highBandCounterXml('b_after_cnt'),
-            transition,
-            limitsGuardXml(),
-        ])
-    );
+    return afterBlockXml(chainXml([digitSnapshotXml(), transition, limitsGuardXml()]));
 };
 
 // ---------------------------------------------------------------------------
-// Rebound-60 (signal: Over 3 / Under 6 reversion; recovery: Over 5 / Under 4)
+// Rebound-60 (signal against the settlement digit: Over 3 / Under 6; recovery Over 5 / Under 4)
 // ---------------------------------------------------------------------------
 
 const REBOUND_COMMENT =
-    'Rebound-60: simple 3-run reversion bot, Volatility 100 (1s) 1-tick Digit Over/Under. SPEED: before-purchase reads last_digit ONCE per tick into Digit and every streak comparison reuses that variable (no repeated getLastDigit API calls), so analysis and purchase run back-to-back on each tick with no cooldowns. ANALYSIS (once per sequence): LowStreak/HighStreak count consecutive digits 0-2 / 7-9. After a sequence ends, the next primary is preset from the streak state: LowStreak>=3 presets Digit Over 3 (NextIsOver=1, Barrier=3), HighStreak>=3 presets Digit Under 6 (Barrier=6); with no live streak the previous side is kept at its primary barrier. Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset side only when its signal streak reaches 3, at BaseStake. A loss advances Attempt 0->1 with RecoveryStake1 (default $2 = x2 BaseStake) and presets the high-payout recovery tier Over 5 / Under 4 (Barrier 5/4, same side); a second loss advances 1->2 with RecoveryStake2 (default $4 = x2 again), same recovery tier. Attempt>=1 buys immediately every tick — no streak check, no cooldown. Any win ends the sequence (Attempt=0, Stake=BaseStake, next primary preset); a third straight loss also ends it and resets. Max loss of one full sequence at defaults: 1+2+4=$7, matched by the default StopLoss -$7 (TakeProfit +$3). All stakes (BaseStake $1 / RecoveryStake1 $2 / RecoveryStake2 $4), TP/SL and the initial Barrier are editable in Run-once-at-start — set the recovery stakes to any x2 ladder you want. Base probabilities on independent uniform digits: primary Over 3/Under 6 = 60%, recovery Over 5/Under 4 = 40% with a high payout; the streak gate times the signal only. Live Deriv payout is shown at purchase and is not guaranteed.';
+    'Rebound-60: simple, fast 3-run reversion bot, Volatility 100 (1s) 1-tick Digit Over/Under. NO WAITING GATES: before-purchase never reads the digit and never waits for a streak — it buys the preset side on the current tick, so there is effectively a trade every tick. The only last_digit read in the bot is at settlement (after-purchase), where the exit digit is snapshotted once into Digit and used for the single analysis per sequence: Digit>=5 presets the next signal AGAINST the digit half (NextIsOver=0, Barrier=6 -> Digit Under 6), Digit<=4 presets Digit Over 3 (NextIsOver=1, Barrier=3). Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start, so Run 1 of the next sequence is already armed when the cycle starts. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset side at BaseStake (default $1). A loss advances Attempt 0->1 with RecoveryStake1 (default $2 = x2) and presets the high-payout recovery tier Over 5 / Under 4 (Barrier 5/4, same side); a second loss advances 1->2 with RecoveryStake2 (default $4 = x2 again), same recovery tier. Any win ends the sequence (Attempt=0, Stake=BaseStake, next signal preset from that settlement digit); a third straight loss also ends it and resets. Max loss of one full sequence at defaults: 1+2+4=$7, matched by the default StopLoss -$7 (TakeProfit +$3). BaseStake, RecoveryStake1/2, TP/SL and the initial Barrier are editable in Run-once-at-start. Base probabilities on independent uniform digits: primary Over 3/Under 6 = 60%, recovery Over 5/Under 4 = 40% with a high payout; the settlement-digit preset only chooses direction. Live Deriv payout is shown at purchase and is not guaranteed.';
 
 const buildReboundHead = (): string =>
     buildHead({
@@ -464,18 +351,16 @@ const buildReboundHead = (): string =>
         initVars: overUnderInitVars(3),
     });
 
-const buildReboundBefore = (): string =>
-    buildOverUnderBefore('b_rebound_buy', ['v_lowstreak', 'LowStreak'], ['v_highstreak', 'HighStreak']);
+const buildReboundBefore = (): string => buildOverUnderBefore('b_rebound_buy');
 
-const buildReboundAfter = (): string =>
-    buildOverUnderAfter(3, 6, ['v_lowstreak', 'LowStreak'], ['v_highstreak', 'HighStreak']);
+const buildReboundAfter = (): string => buildOverUnderAfter(3, 6, true);
 
 // ---------------------------------------------------------------------------
-// Momentum-70 (signal: Over 2 / Under 7 trend; recovery: Over 5 / Under 4)
+// Momentum-70 (signal with the settlement digit: Over 2 / Under 7; recovery Over 5 / Under 4)
 // ---------------------------------------------------------------------------
 
 const MOMENTUM_COMMENT =
-    'Momentum-70: simple 3-run trend bot, Volatility 100 (1s) 1-tick Digit Over/Under. SPEED: before-purchase reads last_digit ONCE per tick into Digit and every streak comparison reuses that variable (no repeated getLastDigit API calls), so analysis and purchase run back-to-back on each tick with no cooldowns. ANALYSIS (once per sequence): HighStreak/LowStreak count consecutive digits 7-9 / 0-2. After a sequence ends, the next primary is preset from the streak state: HighStreak>=3 presets Digit Over 2 (NextIsOver=1, Barrier=2), LowStreak>=3 presets Digit Under 7 (Barrier=7); with no live streak the previous side is kept at its primary barrier. Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset side only when its trend streak reaches 3, at BaseStake. A loss advances Attempt 0->1 with RecoveryStake1 (default $2 = x2 BaseStake) and presets the high-payout recovery tier Over 5 / Under 4 (Barrier 5/4, same side); a second loss advances 1->2 with RecoveryStake2 (default $4 = x2 again), same recovery tier. Attempt>=1 buys immediately every tick — no streak check, no cooldown. Any win ends the sequence (Attempt=0, Stake=BaseStake, next primary preset); a third straight loss also ends it and resets. Max loss of one full sequence at defaults: 1+2+4=$7, matched by the default StopLoss -$7 (TakeProfit +$3). All stakes (BaseStake $1 / RecoveryStake1 $2 / RecoveryStake2 $4), TP/SL and the initial Barrier are editable in Run-once-at-start — set the recovery stakes to any x2 ladder you want. Base probabilities on independent uniform digits: primary Over 2/Under 7 = 70%, recovery Over 5/Under 4 = 40% with a high payout; the streak gate times the signal only. Live Deriv payout is shown at purchase and is not guaranteed.';
+    'Momentum-70: simple, fast 3-run trend bot, Volatility 100 (1s) 1-tick Digit Over/Under. NO WAITING GATES: before-purchase never reads the digit and never waits for a streak — it buys the preset side on the current tick, so there is effectively a trade every tick. The only last_digit read in the bot is at settlement (after-purchase), where the exit digit is snapshotted once into Digit and used for the single analysis per sequence: Digit>=5 presets the next signal WITH the digit half (NextIsOver=1, Barrier=2 -> Digit Over 2), Digit<=4 presets Digit Under 7 (NextIsOver=0, Barrier=7). Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start, so Run 1 of the next sequence is already armed when the cycle starts. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset side at BaseStake (default $1). A loss advances Attempt 0->1 with RecoveryStake1 (default $2 = x2) and presets the high-payout recovery tier Over 5 / Under 4 (Barrier 5/4, same side); a second loss advances 1->2 with RecoveryStake2 (default $4 = x2 again), same recovery tier. Any win ends the sequence (Attempt=0, Stake=BaseStake, next signal preset from that settlement digit); a third straight loss also ends it and resets. Max loss of one full sequence at defaults: 1+2+4=$7, matched by the default StopLoss -$7 (TakeProfit +$3). BaseStake, RecoveryStake1/2, TP/SL and the initial Barrier are editable in Run-once-at-start. Base probabilities on independent uniform digits: primary Over 2/Under 7 = 70%, recovery Over 5/Under 4 = 40% with a high payout; the settlement-digit preset only chooses direction. Live Deriv payout is shown at purchase and is not guaranteed.';
 
 const buildMomentumHead = (): string =>
     buildHead({
@@ -486,18 +371,16 @@ const buildMomentumHead = (): string =>
         initVars: overUnderInitVars(2),
     });
 
-const buildMomentumBefore = (): string =>
-    buildOverUnderBefore('b_momentum_buy', ['v_highstreak', 'HighStreak'], ['v_lowstreak', 'LowStreak']);
+const buildMomentumBefore = (): string => buildOverUnderBefore('b_momentum_buy');
 
-const buildMomentumAfter = (): string =>
-    buildOverUnderAfter(2, 7, ['v_highstreak', 'HighStreak'], ['v_lowstreak', 'LowStreak']);
+const buildMomentumAfter = (): string => buildOverUnderAfter(2, 7, false);
 
 // ---------------------------------------------------------------------------
-// ParityPulse-50 (signal: counter-parity after a 4-streak; recovery: same parity x2)
+// ParityPulse-50 (signal: opposite parity to the settlement digit; recovery: same parity x2)
 // ---------------------------------------------------------------------------
 
 const PARITYPULSE_COMMENT =
-    'ParityPulse-50: simple 3-run counter-parity bot, Volatility 100 (1s) 1-tick Digit Even/Odd. SPEED: before-purchase reads last_digit ONCE per tick into Digit; EvenStreak/OddStreak reuse that variable (parity via Digit mod 2), so analysis and purchase run back-to-back on each tick with no cooldowns. ANALYSIS (once per sequence): after 4 consecutive evens the signal contract is Digit Odd; after 4 consecutive odds it is Digit Even. The chosen parity is stored in NextIsEven when the signal fires. THE 3 RUNS (no re-analysis): Attempt 0 buys the signal parity at BaseStake. A loss advances Attempt 0->1 with RecoveryStake1 (default $2 = x2 BaseStake) on the SAME high-payout parity contract; a second loss advances 1->2 with RecoveryStake2 (default $4 = x2 again), same contract. Attempt>=1 buys immediately every tick by NextIsEven — no streak check, no cooldown. Any win ends the sequence (Attempt=0, Stake=BaseStake, fresh signal required); a third straight loss also ends it and resets. Max loss of one full sequence at defaults: 1+2+4=$7, matched by the default StopLoss -$7 (TakeProfit +$3). All stakes (BaseStake $1 / RecoveryStake1 $2 / RecoveryStake2 $4) and TP/SL are editable in Run-once-at-start — set the recovery stakes to any x2 ladder you want. Base probability of Digit Even/Odd on independent uniform digits is 50% with a high payout tier, so one recovery win at x2/x4 covers the earlier losses in the sequence; the streak gate times the signal only. Live Deriv payout is shown at purchase and is not guaranteed.';
+    'ParityPulse-50: simple, fast 3-run counter-parity bot, Volatility 100 (1s) 1-tick Digit Even/Odd. NO WAITING GATES: before-purchase never reads the digit and never waits for a streak — it buys the preset parity on the current tick, so there is effectively a trade every tick. The only last_digit read in the bot is at settlement (after-purchase), where the exit digit is snapshotted once into Digit and used for the single analysis per sequence: even Digit presets NextIsEven=0 (next buy Digit Odd), odd Digit presets NextIsEven=1 (next buy Digit Even) — the 50% tier with a high payout. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset parity at BaseStake (default $1). A loss advances Attempt 0->1 with RecoveryStake1 (default $2 = x2) on the SAME high-payout parity contract; a second loss advances 1->2 with RecoveryStake2 (default $4 = x2 again), same contract. Any win ends the sequence (Attempt=0, Stake=BaseStake, next parity preset from that settlement digit); a third straight loss also ends it and resets. Max loss of one full sequence at defaults: 1+2+4=$7, matched by the default StopLoss -$7 (TakeProfit +$3). BaseStake, RecoveryStake1/2 and TP/SL are editable in Run-once-at-start. Base probability of Digit Even/Odd on independent uniform digits is 50% with a high payout tier, so one recovery win at x2/x4 covers the earlier losses in the sequence; the settlement-digit preset only chooses direction. Live Deriv payout is shown at purchase and is not guaranteed.';
 
 const buildParityPulseHead = (): string =>
     buildHead({
@@ -512,8 +395,6 @@ const buildParityPulseHead = (): string =>
             ['v_prevtotal', 'PrevTotal'],
             ['v_tp', 'TakeProfit'],
             ['v_sl', 'StopLoss'],
-            ['v_evenstreak', 'EvenStreak'],
-            ['v_oddstreak', 'OddStreak'],
             ['v_digit', 'Digit'],
             ['v_attempt', 'Attempt'],
             ['v_nexteven', 'NextIsEven'],
@@ -526,65 +407,38 @@ const buildParityPulseHead = (): string =>
             { id: 'v_prevtotal', name: 'PrevTotal', value: 0, blockId: 'b_init_prevtotal' },
             { id: 'v_tp', name: 'TakeProfit', value: 3, blockId: 'b_init_tp' },
             { id: 'v_sl', name: 'StopLoss', value: 7, blockId: 'b_init_sl' },
-            { id: 'v_evenstreak', name: 'EvenStreak', value: 0, blockId: 'b_init_evenstreak' },
-            { id: 'v_oddstreak', name: 'OddStreak', value: 0, blockId: 'b_init_oddstreak' },
             { id: 'v_digit', name: 'Digit', value: 0, blockId: 'b_init_digit' },
             { id: 'v_attempt', name: 'Attempt', value: 0, blockId: 'b_init_attempt' },
             { id: 'v_nexteven', name: 'NextIsEven', value: 1, blockId: 'b_init_nexteven' },
         ],
     });
 
-const buildParityPulseBefore = (): string => {
-    // Signal (Attempt 0): choose the counter-parity from the live streaks and
-    // remember it in NextIsEven so recovery runs need no re-analysis.
-    const signalBranch = ifXml(
-        'b_parity_if_even_streak',
-        gteVarXml('v_evenstreak', 'EvenStreak', 4, 'b_parity_cmp_even_streak'),
-        chainXml([
-            setConstXml('b_parity_sig_odd_set', 'v_nexteven', 'NextIsEven', 0),
-            purchaseXml('DIGITODD', 'b_parity_buy_odd'),
-        ]),
-        ifXml(
-            'b_parity_if_odd_streak',
-            gteVarXml('v_oddstreak', 'OddStreak', 4, 'b_parity_cmp_odd_streak'),
-            chainXml([
-                setConstXml('b_parity_sig_even_set', 'v_nexteven', 'NextIsEven', 1),
-                purchaseXml('DIGITEVEN', 'b_parity_buy_even'),
-            ])
-        )
-    );
-
-    // Recovery runs (Attempt 1-2): same parity contract, immediately, no streak check.
-    const recoveryBranch = ifXml(
-        'b_parity_if_recovery_side',
-        eqVarXml('v_nexteven', 'NextIsEven', 1, 'b_parity_cmp_recovery_side'),
-        purchaseXml('DIGITEVEN', 'b_parity_buy_recovery_even'),
-        purchaseXml('DIGITODD', 'b_parity_buy_recovery_odd')
-    );
-
-    const decision = ifXml(
-        'b_parity_if_attempt0',
-        eqVarXml('v_attempt', 'Attempt', 0, 'b_parity_cmp_attempt0'),
-        signalBranch,
-        recoveryBranch
-    );
-
-    return beforeBlockXml(
+/** Before-purchase: buy the preset parity immediately. No digit read, no gate, no wait. */
+const buildParityPulseBefore = (): string =>
+    beforeBlockXml(
         chainXml([
             snapshotXml(),
-            digitSnapshotXml('b_snapshot_digit'),
-            evenStreakCounterXml('b_cnt'),
-            oddStreakCounterXml('b_cnt'),
-            decision,
+            ifXml(
+                'b_parity_if_side',
+                eqVarXml('v_nexteven', 'NextIsEven', 1, 'b_parity_cmp_side'),
+                purchaseXml('DIGITEVEN', 'b_parity_buy_even'),
+                purchaseXml('DIGITODD', 'b_parity_buy_odd')
+            ),
         ])
     );
-};
 
 const buildParityPulseAfter = (): string => {
+    // End a sequence: Attempt 0 at BaseStake, next parity = opposite of the settlement digit.
     const endSequence = (prefix: string): string =>
         chainXml([
             setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
             setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+            ifXml(
+                `${prefix}_signal_if`,
+                digitEvenXml(`${prefix}_signal`),
+                setConstXml(`${prefix}_signal_odd`, 'v_nexteven', 'NextIsEven', 0),
+                setConstXml(`${prefix}_signal_even`, 'v_nexteven', 'NextIsEven', 1)
+            ),
         ]);
 
     const advance = ifXml(
@@ -607,15 +461,7 @@ const buildParityPulseAfter = (): string => {
 
     const transition = ifXml('b_after_loss_if', lostConditionXml('b_after_cmp_loss'), advance, endSequence('b_win_end'));
 
-    return afterBlockXml(
-        chainXml([
-            digitSnapshotXml('b_after_digit'),
-            evenStreakCounterXml('b_after_cnt'),
-            oddStreakCounterXml('b_after_cnt'),
-            transition,
-            limitsGuardXml(),
-        ])
-    );
+    return afterBlockXml(chainXml([digitSnapshotXml(), transition, limitsGuardXml()]));
 };
 
 // ---------------------------------------------------------------------------

@@ -48,13 +48,12 @@ describe('xml-analyzer', () => {
             StopLoss: 7,
             Barrier: 3,
             NextIsOver: 1,
-            LowStreak: 0,
-            HighStreak: 0,
             Digit: 0,
             Attempt: 0,
         });
         expect(analysis.vars).not.toHaveProperty('RecoveryLevel');
         expect(analysis.vars).not.toHaveProperty('Cooldown');
+        expect(analysis.vars).not.toHaveProperty('LowStreak');
         expect(analysis.hasPurchase).toBe(true);
         expect(analysis.outline).toContain('trade_definition');
         expect(analysis.blockCount).toBeGreaterThan(10);
@@ -186,8 +185,6 @@ describe('Rebound-60 3-run setup at Run-once-at-start', () => {
             StopLoss: 7,
             Barrier: 3,
             NextIsOver: 1,
-            LowStreak: 0,
-            HighStreak: 0,
             Digit: 0,
             Attempt: 0,
         });
@@ -214,13 +211,13 @@ describe('Rebound-60 3-run setup at Run-once-at-start', () => {
         expect(store.bots).toHaveLength(0);
     });
 
-    it('gates the primary leg on one-read streak analysis and advances a 3-attempt sequence after a loss', () => {
+    it('buys the preset side immediately (no waiting gate) and advances a 3-attempt sequence after a loss', () => {
         const xml = getFreeBotTemplate('rebound').xml;
         expect(xml).toContain('type="last_digit"');
-        expect(xml).toContain('LowStreak');
-        expect(xml).toContain('HighStreak');
+        expect(xml).not.toContain('LowStreak');
+        expect(xml).toContain('id="b_after_digit"');
         expect(xml).toContain('id="b_advance_rec1_attempt"');
-        expect(xml).toContain('id="b_snapshot_digit"');
+        expect(xml).not.toContain('b_snapshot_digit');
         expect(xml).toContain('<field name="PURCHASE_LIST">');
     });
 });
