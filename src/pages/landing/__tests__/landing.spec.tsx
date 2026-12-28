@@ -30,12 +30,12 @@ describe('LandingPage', () => {
         render(<LandingPage onEnter={jest.fn()} />);
         expect(screen.getByRole('heading', { name: /free bots ready to load/i })).toBeTruthy();
         expect(screen.getAllByText('Volatility 100 (1s)').length).toBeGreaterThan(0);
-        expect(screen.getByRole('heading', { name: 'Rebound-60' })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'Momentum-70' })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'ParityPulse-50' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'FrequencyFade-60' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'AbsentDigit-50' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'TrendRide-70' })).toBeTruthy();
         expect(screen.getAllByText(/BaseStake/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/last 20/).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/3 runs back-to-back/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/last 30/).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/max 3 runs/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/no waiting gates/).length).toBeGreaterThan(0);
         expect(screen.queryByRole('heading', { name: 'Pythia' })).toBeNull();
     });

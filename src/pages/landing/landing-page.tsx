@@ -44,11 +44,11 @@ const FEATURES = [
     },
     {
         title: 'Analysis you can read',
-        text: 'Every bot states its exact legs up front — one last-20-digit analysis, three consecutive runs with no waiting, automatic ×2 martingale recovery — on its card, in your library, and in the Checks panel.',
+        text: 'Every bot states its exact legs up front — a real digit analysis at every settlement (last-30 frequency, absent-digit scan, last-10 trend), three runs per sequence, your own martingale multiplier — on its card, in your library, and in the Checks panel.',
     },
     {
         title: 'Stakes your way',
-        text: 'One setting only — BaseStake in Run-once-at-start. The ×2/×4 martingale recovery stakes and the TP/SL guard are calculated from it automatically. Runs fire back-to-back every tick — no waiting gates, no cooldowns. A loss advances on a high-payout recovery contract; a win or third loss resets for the next signal.',
+        text: 'Two settings only — BaseStake and Martingale Multiplier in Run-once-at-start. After a loss the stake multiplies by YOUR multiplier; TP/SL guardrails calculate from your settings automatically. Runs fire back-to-back every tick — no waiting gates, no cooldowns.',
     },
     {
         title: 'One-click load',
@@ -58,7 +58,7 @@ const FEATURES = [
 
 const STEPS = [
     { title: '1 · Load a bot', text: 'Choose from three ready-made bots in the Free Bots gallery.' },
-    { title: '2 · Set your start values', text: 'BaseStake is the only stake to set — the ×2/×4 recovery stakes and TP/SL calculate themselves in Run-once-at-start.' },
+    { title: '2 · Set your start values', text: 'BaseStake and Martingale Multiplier are the only numbers to set — recovery stakes and TP/SL calculate themselves from your settings in Run-once-at-start.' },
     { title: '3 · Run every tick', text: 'Press Run. Analysis and execution happen on every tick, with no added delay.' },
 ];
 

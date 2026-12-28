@@ -1,4 +1,4 @@
-export type FreeBotKind = 'rebound' | 'momentum' | 'paritypulse';
+export type FreeBotKind = 'fade' | 'absent' | 'ride';
 
 export interface FreeBotTemplateMeta {
     kind: FreeBotKind;
@@ -31,13 +31,13 @@ export interface GeneratedFreeBotTemplate {
 
 export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
     {
-        kind: 'rebound',
+        kind: 'fade',
         glyph: '↩',
-        name: 'Rebound-60',
-        epithet: 'The 3-Run Reversion',
+        name: 'FrequencyFade-60',
+        epithet: 'The Majority Fade',
         description:
-            'Fast 3-run reversion bot on Volatility 100 (1s) — a trade on essentially every tick, no waiting. Analysis once per sequence at settlement: scan the last 20 digits; if 12+ are high (5–9) preset Digit Under 6 next, if 12+ are low preset Digit Over 3 (60% tier; a balanced window follows the majority side). Run 1 buys the preset on the next tick, then up to 3 runs back-to-back with automatic martingale recovery and no re-analysis: after a loss the stake doubles (×2) on the high-payout recovery tier Over 5 / Under 4, after a second loss it doubles again (×4). One setting only — BaseStake (default $1) in Run-once-at-start; the recovery stakes and take-profit/stop-loss (×3 / ×7 of BaseStake) are calculated automatically. Any win or third loss ends the sequence and the next 20-digit analysis presets the next signal. Demo-test first: digits are independent, so analysis chooses direction only and cannot change base probabilities. Live payouts are shown at purchase and are not guaranteed.',
-        fileName: 'rebound60_bot.xml',
+            'Volatility 100 (1s) Digit Over/Under bot with a trade on essentially every tick — before-purchase reads nothing and waits for nothing. Analysis once per sequence at settlement: tally the last 30 digits (high 5–9 / low 0–4). A strong majority (21+) is faded on the 70% tier (Digit Under 7 / Over 2); a clear majority (18+) is faded on the 60% tier (Under 6 / Over 3) — the barrier adapts to how strong the imbalance is, so you can see the analysis in every trade. You set TWO numbers in Run-once-at-start: BaseStake (default $1) and Martingale Multiplier (default 2). After a loss the stake multiplies by YOUR multiplier on the high-payout recovery tier (Over 5 / Under 4), max 3 runs per sequence; take-profit/stop-loss calculate from your settings automatically. Honest note: digits are independent random draws — analysing past digits cannot change the next digit’s odds or create an edge, and martingale only reshapes outcomes (more small wins, occasional full-sequence loss). Expected value stays negative by the payout margin. Demo-test first.',
+        fileName: 'frequencyfade60_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITOVER / DIGITUNDER',
         tradeTypeCategory: 'digits',
@@ -45,33 +45,16 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         barrier: null,
         duration: 1,
         requiresEntryPoint: false,
-        signalKind: 'rebound',
+        signalKind: 'fade',
     },
     {
-        kind: 'momentum',
-        glyph: '➜',
-        name: 'Momentum-70',
-        epithet: 'The 3-Run Trend',
+        kind: 'absent',
+        glyph: '∅',
+        name: 'AbsentDigit-50',
+        epithet: 'The Missing Digit',
         description:
-            'Fast 3-run trend bot on Volatility 100 (1s) — a trade on essentially every tick, no waiting. Analysis once per sequence at settlement: scan the last 20 digits; if 12+ are high (5–9) preset Digit Over 2 next, if 12+ are low preset Digit Under 7 (70% tier; a balanced window follows the majority side). Run 1 buys the preset on the next tick, then up to 3 runs back-to-back with automatic martingale recovery and no re-analysis: after a loss the stake doubles (×2) on the high-payout recovery tier Over 5 / Under 4, after a second loss it doubles again (×4). One setting only — BaseStake (default $1) in Run-once-at-start; the recovery stakes and take-profit/stop-loss (×3 / ×7 of BaseStake) are calculated automatically. Any win or third loss ends the sequence and the next 20-digit analysis presets the next signal. Demo-test first: digits are independent, so analysis chooses direction only and cannot change base probabilities. Live payouts are shown at purchase and are not guaranteed.',
-        fileName: 'momentum70_bot.xml',
-        symbol: '1HZ100V',
-        contract: 'DIGITOVER / DIGITUNDER',
-        tradeTypeCategory: 'digits',
-        tradeType: 'overunder',
-        barrier: null,
-        duration: 1,
-        requiresEntryPoint: false,
-        signalKind: 'momentum',
-    },
-    {
-        kind: 'paritypulse',
-        glyph: '⇄',
-        name: 'ParityPulse-50',
-        epithet: 'The 3-Run Parity',
-        description:
-            'Fast 3-run parity bot on Volatility 100 (1s) — a trade on essentially every tick, no waiting. Analysis once per sequence at settlement: scan the last 20 digits; if 12+ are even preset Digit Odd next, if 12+ are odd preset Digit Even (50% tier, high payout; a balanced window plays against the majority). Run 1 buys the preset parity on the next tick, then up to 3 runs back-to-back with automatic martingale recovery and no re-analysis: after a loss the stake doubles (×2) on the same parity contract, after a second loss it doubles again (×4), so one recovery win covers the earlier losses. One setting only — BaseStake (default $1) in Run-once-at-start; the recovery stakes and take-profit/stop-loss (×3 / ×7 of BaseStake) are calculated automatically. Any win or third loss ends the sequence and the next 20-digit analysis presets the next parity. Demo-test first: digits are independent, so analysis chooses direction only and cannot change base probabilities. Live payouts are shown at purchase and are not guaranteed.',
-        fileName: 'paritypulse50_bot.xml',
+            'Volatility 100 (1s) Digit Even/Odd bot with a trade on essentially every tick — before-purchase reads nothing and waits for nothing. Analysis once per sequence at settlement: count every digit 0–9 over the last 30 digits, find the least frequent (“absent”) digit, and play THAT digit’s parity next (absent digit even → Digit Even; absent digit odd → Digit Odd). Because the absent digit changes constantly, the bot’s parity is genuinely driven by the scan — never stuck on one side. You set TWO numbers in Run-once-at-start: BaseStake (default $1) and Martingale Multiplier (default 2). After a loss the stake multiplies by YOUR multiplier on the same parity contract, max 3 runs per sequence; take-profit/stop-loss calculate from your settings automatically. Honest note: digits are independent random draws — an absent digit is not “due”, analysis cannot create an edge, and martingale only reshapes outcomes. Expected value stays negative by the payout margin. Demo-test first.',
+        fileName: 'absentdigit50_bot.xml',
         symbol: '1HZ100V',
         contract: 'DIGITEVEN / DIGITODD',
         tradeTypeCategory: 'digits',
@@ -79,7 +62,24 @@ export const FREE_BOT_TEMPLATES: FreeBotTemplateMeta[] = [
         barrier: null,
         duration: 1,
         requiresEntryPoint: false,
-        signalKind: 'paritypulse',
+        signalKind: 'absent',
+    },
+    {
+        kind: 'ride',
+        glyph: '➜',
+        name: 'TrendRide-70',
+        epithet: 'The Short Trend',
+        description:
+            'Volatility 100 (1s) Digit Over/Under bot with a trade on essentially every tick — before-purchase reads nothing and waits for nothing. Short-window momentum analysis once per sequence at settlement: tally only the last 10 digits (high 5–9 / low 0–4). A strong short majority (7+) is ridden on the 70% tier (Digit Over 2 / Under 7); a weaker majority is ridden on the 60% tier (Over 3 / Under 6); a perfectly balanced window follows the final digit’s half. The barrier adapts to the strength of the last 10 digits, so you can see the analysis in every trade. You set TWO numbers in Run-once-at-start: BaseStake (default $1) and Martingale Multiplier (default 2). After a loss the stake multiplies by YOUR multiplier on the high-payout recovery tier (Over 5 / Under 4), max 3 runs per sequence; take-profit/stop-loss calculate from your settings automatically. Honest note: digits are independent random draws — analysing past digits cannot change the next digit’s odds or create an edge, and martingale only reshapes outcomes. Expected value stays negative by the payout margin. Demo-test first.',
+        fileName: 'trendride70_bot.xml',
+        symbol: '1HZ100V',
+        contract: 'DIGITOVER / DIGITUNDER',
+        tradeTypeCategory: 'digits',
+        tradeType: 'overunder',
+        barrier: null,
+        duration: 1,
+        requiresEntryPoint: false,
+        signalKind: 'ride',
     },
 ];
 
@@ -108,9 +108,13 @@ const setConstXml = (blockId: string, varId: string, varName: string, value: num
 const arithXml = (id: string, op: string, a: string, b: string): string =>
     `<block type="math_arithmetic" id="${id}"><field name="OP">${op}</field><value name="A">${a}</value><value name="B">${b}</value></block>`;
 
-/** BaseStake × factor — the automatic martingale ladder and the TP/SL guard derived from the single stake setting. */
+/** BaseStake × factor — used once at start for the ×3 take-profit derivation. */
 const mulBaseXml = (id: string, factor: number): string =>
     arithXml(id, 'MULTIPLY', varGetXml('v_base', 'BaseStake'), numXml(factor));
+
+/** Stake × MartingaleMultiplier — the client-set martingale progression, applied after each loss. */
+const mulStakeXml = (id: string): string =>
+    arithXml(id, 'MULTIPLY', varGetXml('v_stake', 'Stake'), varGetXml('v_mult', 'MartingaleMultiplier'));
 
 /** Nest statement blocks into a `<next>` chain, first block outermost. Only pass single-root blocks — chaining an already-chained string would add a second <next> to its first block. */
 const chainXml = (blocks: string[]): string =>
@@ -190,61 +194,51 @@ const lostConditionXml = (id: string): string =>
     compareXml('LT', '<block type="total_profit"></block>', varGetXml('v_prevtotal', 'PrevTotal'), id);
 
 // ---------------------------------------------------------------------------
-// Over/Under 3-run sequence (Rebound-60 + Momentum-70)
+// Run-once-at-start: the client sets TWO numbers — BaseStake and
+// MartingaleMultiplier. Everything else stake-related is calculated:
+// Stake starts at BaseStake, each loss multiplies Stake by the client's
+// multiplier, TakeProfit = BaseStake ×3, and StopLoss = one full sequence
+// at the client's settings: BaseStake × (1 + M + M×M).
 // ---------------------------------------------------------------------------
 
-const overUnderVariables: Array<[id: string, name: string]> = [
-    ['v_stake', 'Stake'],
-    ['v_base', 'BaseStake'],
-    ['v_prevtotal', 'PrevTotal'],
-    ['v_tp', 'TakeProfit'],
-    ['v_sl', 'StopLoss'],
-    ['v_barrier', 'Barrier'],
-    ['v_nextover', 'NextIsOver'],
-    ['v_digit', 'Digit'],
-    ['v_attempt', 'Attempt'],
-    ['v_digits', 'Digits'],
-    ['v_index', 'Index'],
-    ['v_high', 'HighCount'],
-    ['v_low', 'LowCount'],
-];
-
-/**
- * Run-once-at-start: ONE stake number to set (BaseStake). The martingale
- * ladder (×2, ×4) and the session guard (TP ×3, SL ×7 of BaseStake) are
- * calculated from it — nothing else stake-related is listed.
- */
-const overUnderInitialization = (barrier: number): string =>
-    chainXml([
-        setConstXml('b_init_base', 'v_base', 'BaseStake', 1),
-        setVarXml('b_init_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        setVarXml('b_init_tp', 'v_tp', 'TakeProfit', mulBaseXml('b_init_tp_mul', 3)),
-        setVarXml('b_init_sl', 'v_sl', 'StopLoss', mulBaseXml('b_init_sl_mul', 7)),
-        setConstXml('b_init_prevtotal', 'v_prevtotal', 'PrevTotal', 0),
-        setConstXml('b_init_barrier', 'v_barrier', 'Barrier', barrier),
-        setConstXml('b_init_nextover', 'v_nextover', 'NextIsOver', 1),
-        setConstXml('b_init_attempt', 'v_attempt', 'Attempt', 0),
-    ]);
-
-/** Recovery tier preset: same side as the signal, high-payout barrier Over 5 / Under 4. */
-const recoveryPresetXml = (prefix: string): string =>
-    ifXml(
-        `${prefix}_if`,
-        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
-        setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', 5),
-        setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', 4)
+const stopLossCalcXml = (): string =>
+    arithXml(
+        'b_init_sl_mul',
+        'MULTIPLY',
+        varGetXml('v_base', 'BaseStake'),
+        arithXml(
+            'b_init_sl_seq',
+            'ADD',
+            numXml(1),
+            arithXml(
+                'b_init_sl_recsum',
+                'ADD',
+                varGetXml('v_mult', 'MartingaleMultiplier'),
+                arithXml('b_init_sl_msq', 'MULTIPLY', varGetXml('v_mult', 'MartingaleMultiplier'), varGetXml('v_mult', 'MartingaleMultiplier'))
+            )
+        )
     );
 
+const commonInitialization = (extra: string[]): string =>
+    chainXml([
+        setConstXml('b_init_base', 'v_base', 'BaseStake', 1),
+        setConstXml('b_init_mult', 'v_mult', 'MartingaleMultiplier', 2),
+        setVarXml('b_init_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+        setVarXml('b_init_tp', 'v_tp', 'TakeProfit', mulBaseXml('b_init_tp_mul', 3)),
+        setVarXml('b_init_sl', 'v_sl', 'StopLoss', stopLossCalcXml()),
+        setConstXml('b_init_prevtotal', 'v_prevtotal', 'PrevTotal', 0),
+        setConstXml('b_init_attempt', 'v_attempt', 'Attempt', 0),
+        ...extra,
+    ]);
+
 // ---------------------------------------------------------------------------
-// The analysis (once per sequence, at settlement): count the last 20 digits.
-//
-// Digits = Bot.getLastDigitList() is read ONCE into a variable, then a single
-// loop tallies the last 20 entries into two counters (High/Low for Over/Under,
-// Even/Odd for parity). If one side has 12+ of the last 20, the preset plays
-// it (Momentum) or against it (Rebound / ParityPulse); a balanced window
-// follows the majority side. The preset is written at settlement because
-// trade options evaluate at cycle start — Run 1 of the next sequence is
-// already armed. Before-purchase never reads a list and never waits.
+// The analysis (once per sequence, at settlement): snapshot the digit list
+// ONCE into Digits and tally a trailing window with one loop. The preset is
+// written at settlement because trade options evaluate at cycle start, so
+// Run 1 of the next sequence is already armed; before-purchase never reads
+// a list and never waits. Because the analysis is recomputed from the live
+// tick list every sequence, a reconnect/disconnect cannot leave stale
+// signal state behind.
 // ---------------------------------------------------------------------------
 
 const listLengthXml = (id: string): string =>
@@ -256,12 +250,12 @@ const listItemXml = (id: string): string =>
         'Digits'
     )}</value><value name="AT">${varGetXml('v_index', 'Index')}</value></block>`;
 
-/** Loop over Digits, running `countBranch` only for the last 20 entries (Index >= length-20). */
-const analysisLoopXml = (prefix: string, countBranch: string): string => {
+/** Loop over Digits, running `countBranch` only for the last `windowSize` entries (Index >= length-windowSize). */
+const analysisLoopXml = (prefix: string, countBranch: string, windowSize: number): string => {
     const windowGuard = compareXml(
         'GTE',
         varGetXml('v_index', 'Index'),
-        arithXml(`${prefix}_window_start`, 'MINUS', listLengthXml(`${prefix}_window_len`), numXml(20)),
+        arithXml(`${prefix}_window_start`, 'MINUS', listLengthXml(`${prefix}_window_len`), numXml(windowSize)),
         `${prefix}_window_cmp`
     );
     const loopBody = chainXml([
@@ -288,89 +282,30 @@ const overUnderCountXml = (prefix: string): string =>
         incrementXml(`${prefix}_low`, 'v_low', 'LowCount')
     );
 
-/** Parity tally: Digit % 2 == 0 -> EvenCount++, else OddCount++ (registered modulo block). */
-const parityCountXml = (prefix: string): string =>
+/** Preset the next Over/Under signal side + barrier (fresh block ids per branch via `suffix`). */
+const presetSideXml = (prefix: string, suffix: string, nextIsOver: number, barrier: number): string =>
+    chainXml([
+        setConstXml(`${prefix}_${suffix}_next`, 'v_nextover', 'NextIsOver', nextIsOver),
+        setConstXml(`${prefix}_${suffix}_barrier`, 'v_barrier', 'Barrier', barrier),
+    ]);
+
+/** Recovery tier preset: same side as the signal, high-payout barrier Over 5 / Under 4. */
+const recoveryPresetXml = (prefix: string): string =>
     ifXml(
-        `${prefix}_count_if`,
-        compareXml(
-            'EQ',
-            `<block type="math_modulo" id="${prefix}_count_mod"><value name="DIVIDEND">${varGetXml(
-                'v_digit',
-                'Digit'
-            )}</value><value name="DIVISOR">${numXml(2)}</value></block>`,
-            numXml(0),
-            `${prefix}_count_cmp`
-        ),
-        incrementXml(`${prefix}_even`, 'v_even', 'EvenCount'),
-        incrementXml(`${prefix}_odd`, 'v_odd', 'OddCount')
+        `${prefix}_if`,
+        eqVarXml('v_nextover', 'NextIsOver', 1, `${prefix}_cmp`),
+        setConstXml(`${prefix}_barrier_over`, 'v_barrier', 'Barrier', 5),
+        setConstXml(`${prefix}_barrier_under`, 'v_barrier', 'Barrier', 4)
     );
 
-/** Preset the next Over/Under signal side + primary barrier (fresh block ids per branch via `suffix`). */
-const presetSideXml = (prefix: string, suffix: string, side: 'over' | 'under', overBarrier: number, underBarrier: number): string =>
-    chainXml([
-        setConstXml(`${prefix}_${suffix}_next`, 'v_nextover', 'NextIsOver', side === 'over' ? 1 : 0),
-        setConstXml(
-            `${prefix}_${suffix}_barrier`,
-            'v_barrier',
-            'Barrier',
-            side === 'over' ? overBarrier : underBarrier
-        ),
-    ]);
-
-/** The full last-20 analysis for Over/Under bots: reset counters, snapshot the list once, tally, preset. */
-const overUnderAnalysisXml = (prefix: string, overBarrier: number, underBarrier: number, against: boolean): string => {
-    const highSide: 'over' | 'under' = against ? 'under' : 'over';
-    const lowSide: 'over' | 'under' = against ? 'over' : 'under';
-
-    const tieBreak = ifXml(
-        `${prefix}_if_tie`,
-        compareXml(
-            'GT',
-            varGetXml('v_high', 'HighCount'),
-            varGetXml('v_low', 'LowCount'),
-            `${prefix}_cmp_tie`
-        ),
-        presetSideXml(prefix, 'tiehigh', highSide, overBarrier, underBarrier),
-        presetSideXml(prefix, 'tielow', lowSide, overBarrier, underBarrier)
-    );
-    const lowBranch = ifXml(
-        `${prefix}_if_low12`,
-        compareXml('GTE', varGetXml('v_low', 'LowCount'), numXml(12), `${prefix}_cmp_low12`),
-        presetSideXml(prefix, 'low12', lowSide, overBarrier, underBarrier),
-        tieBreak
-    );
-    const preset = ifXml(
-        `${prefix}_if_high12`,
-        compareXml('GTE', varGetXml('v_high', 'HighCount'), numXml(12), `${prefix}_cmp_high12`),
-        presetSideXml(prefix, 'high12', highSide, overBarrier, underBarrier),
-        lowBranch
-    );
-
-    return chainXml([
-        setConstXml(`${prefix}_high0`, 'v_high', 'HighCount', 0),
-        setConstXml(`${prefix}_low0`, 'v_low', 'LowCount', 0),
-        setVarXml(`${prefix}_digits`, 'v_digits', 'Digits', '<block type="lastDigitList"></block>'),
-        analysisLoopXml(`${prefix}_loop`, overUnderCountXml(`${prefix}_loop`)),
-        preset,
-    ]);
-};
-
-/** End a sequence (any win, or third loss): Attempt 0 at BaseStake, next signal analysed + preset — Run 1 fires next tick. */
-const endSequenceXml = (prefix: string, overBarrier: number, underBarrier: number, against: boolean): string =>
-    chainXml([
-        setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
-        setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        overUnderAnalysisXml(`${prefix}_analysis`, overBarrier, underBarrier, against),
-    ]);
-
-/** After a loss: Attempt 0->1 (BaseStake ×2) or 1->2 (BaseStake ×4), recovery tier; Attempt 2 ends the sequence. */
-const advanceSequenceXml = (prefix: string, overBarrier: number, underBarrier: number, against: boolean): string =>
+/** After a loss: Stake *= MartingaleMultiplier (client-set), recovery tier; Attempt 2 ends the sequence. */
+const advanceSequenceXml = (prefix: string, endSequence: string): string =>
     ifXml(
         `${prefix}_if_attempt0`,
         eqVarXml('v_attempt', 'Attempt', 0, `${prefix}_cmp_attempt0`),
         chainXml([
             setConstXml(`${prefix}_rec1_attempt`, 'v_attempt', 'Attempt', 1),
-            setVarXml(`${prefix}_rec1_stake`, 'v_stake', 'Stake', mulBaseXml(`${prefix}_rec1_mul`, 2)),
+            setVarXml(`${prefix}_rec1_stake`, 'v_stake', 'Stake', mulStakeXml(`${prefix}_rec1_mul`)),
             recoveryPresetXml(`${prefix}_rec1_preset`),
         ]),
         ifXml(
@@ -378,10 +313,10 @@ const advanceSequenceXml = (prefix: string, overBarrier: number, underBarrier: n
             eqVarXml('v_attempt', 'Attempt', 1, `${prefix}_cmp_attempt1`),
             chainXml([
                 setConstXml(`${prefix}_rec2_attempt`, 'v_attempt', 'Attempt', 2),
-                setVarXml(`${prefix}_rec2_stake`, 'v_stake', 'Stake', mulBaseXml(`${prefix}_rec2_mul`, 4)),
+                setVarXml(`${prefix}_rec2_stake`, 'v_stake', 'Stake', mulStakeXml(`${prefix}_rec2_mul`)),
                 recoveryPresetXml(`${prefix}_rec2_preset`),
             ]),
-            endSequenceXml(`${prefix}_bust_end`, overBarrier, underBarrier, against)
+            endSequence
         )
     );
 
@@ -400,67 +335,186 @@ const buildOverUnderBefore = (prefix: string): string =>
     );
 
 /** After-purchase: advance the sequence (analysis runs when it ends), limits guard. */
-const buildOverUnderAfter = (overBarrier: number, underBarrier: number, against: boolean): string => {
+const buildOverUnderAfter = (winEnd: string, bustEnd: string): string => {
     const transition = ifXml(
         'b_after_loss_if',
         lostConditionXml('b_after_cmp_loss'),
-        advanceSequenceXml('b_advance', overBarrier, underBarrier, against),
-        endSequenceXml('b_win_end', overBarrier, underBarrier, against)
+        advanceSequenceXml('b_advance', bustEnd),
+        winEnd
     );
 
     return afterBlockXml(chainXml([transition, limitsGuardXml()]));
 };
 
 // ---------------------------------------------------------------------------
-// Rebound-60 (analysis plays AGAINST the last-20 majority: Over 3 / Under 6; recovery Over 5 / Under 4)
+// FrequencyFade-60 (window 30, fade majority, adaptive barrier tiers)
 // ---------------------------------------------------------------------------
 
-const REBOUND_COMMENT =
-    'Rebound-60: fast 3-run reversion bot, Volatility 100 (1s) 1-tick Digit Over/Under. NO WAITING: before-purchase reads nothing and buys the preset side on the current tick — a trade on essentially every tick. ANALYSIS (once per sequence, at settlement): Digits = last-digit list read once into a variable; one loop tallies the last 20 digits into HighCount (digits 5-9) / LowCount (0-4). If HighCount>=12 the next signal is preset AGAINST the majority (NextIsOver=0, Barrier=6 -> Digit Under 6); if LowCount>=12 preset Digit Over 3 (NextIsOver=1, Barrier=3); a balanced window follows the majority side. Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start, so Run 1 of the next sequence is already armed. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset at BaseStake. A loss advances 0->1 with Stake = BaseStake x2 on the high-payout recovery tier Over 5 / Under 4 (Barrier 5/4, same side); a second loss advances 1->2 with Stake = BaseStake x4, same tier. Any win — or a third straight loss — ends the sequence, resets to BaseStake, runs the next last-20 analysis and presets the next signal. ONE STAKE SETTING ONLY: BaseStake (default $1) in Run-once-at-start; the x2/x4 martingale stakes and the session guard (TakeProfit = BaseStake x3, StopLoss = BaseStake x7) are calculated automatically — no other stake numbers are listed. Max loss of one full sequence at defaults: 1+2+4=$7, matched by StopLoss -$7. Base probabilities on independent uniform digits: primary Over 3/Under 6 = 60%, recovery Over 5/Under 4 = 40% with a high payout; the analysis only chooses direction. Live Deriv payout is shown at purchase and is not guaranteed.';
+const overUnderVariables: Array<[id: string, name: string]> = [
+    ['v_stake', 'Stake'],
+    ['v_base', 'BaseStake'],
+    ['v_mult', 'MartingaleMultiplier'],
+    ['v_prevtotal', 'PrevTotal'],
+    ['v_tp', 'TakeProfit'],
+    ['v_sl', 'StopLoss'],
+    ['v_barrier', 'Barrier'],
+    ['v_nextover', 'NextIsOver'],
+    ['v_digit', 'Digit'],
+    ['v_attempt', 'Attempt'],
+    ['v_digits', 'Digits'],
+    ['v_index', 'Index'],
+    ['v_high', 'HighCount'],
+    ['v_low', 'LowCount'],
+];
 
-const buildReboundHead = (): string =>
+const overUnderInitialization = (barrier: number): string =>
+    commonInitialization([
+        setConstXml('b_init_barrier', 'v_barrier', 'Barrier', barrier),
+        setConstXml('b_init_nextover', 'v_nextover', 'NextIsOver', 1),
+    ]);
+
+/** FrequencyFade preset: fade the last-30 majority; barrier tier follows imbalance strength (21+ → 70%, 18+ → 60%). */
+const fadePresetXml = (prefix: string): string => {
+    const tieBreak = ifXml(
+        `${prefix}_if_tie`,
+        compareXml('GT', varGetXml('v_high', 'HighCount'), varGetXml('v_low', 'LowCount'), `${prefix}_cmp_tie`),
+        presetSideXml(prefix, 'tiehigh', 0, 6),
+        presetSideXml(prefix, 'tielow', 1, 3)
+    );
+    const low18 = ifXml(
+        `${prefix}_if_low18`,
+        compareXml('GTE', varGetXml('v_low', 'LowCount'), numXml(18), `${prefix}_cmp_low18`),
+        presetSideXml(prefix, 'low18', 1, 3),
+        tieBreak
+    );
+    const high18 = ifXml(
+        `${prefix}_if_high18`,
+        compareXml('GTE', varGetXml('v_high', 'HighCount'), numXml(18), `${prefix}_cmp_high18`),
+        presetSideXml(prefix, 'high18', 0, 6),
+        low18
+    );
+    const low21 = ifXml(
+        `${prefix}_if_low21`,
+        compareXml('GTE', varGetXml('v_low', 'LowCount'), numXml(21), `${prefix}_cmp_low21`),
+        presetSideXml(prefix, 'low21', 1, 2),
+        high18
+    );
+
+    return ifXml(
+        `${prefix}_if_high21`,
+        compareXml('GTE', varGetXml('v_high', 'HighCount'), numXml(21), `${prefix}_cmp_high21`),
+        presetSideXml(prefix, 'high21', 0, 7),
+        low21
+    );
+};
+
+const fadeAnalysisXml = (prefix: string): string =>
+    chainXml([
+        setConstXml(`${prefix}_high0`, 'v_high', 'HighCount', 0),
+        setConstXml(`${prefix}_low0`, 'v_low', 'LowCount', 0),
+        setVarXml(`${prefix}_digits`, 'v_digits', 'Digits', '<block type="lastDigitList"></block>'),
+        analysisLoopXml(`${prefix}_loop`, overUnderCountXml(`${prefix}_loop`), 30),
+        fadePresetXml(prefix),
+    ]);
+
+/** End a sequence (any win, or third loss): Attempt 0 at BaseStake, next signal analysed + preset — Run 1 fires next tick. */
+const fadeEndSequenceXml = (prefix: string): string =>
+    chainXml([
+        setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
+        setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+        fadeAnalysisXml(`${prefix}_analysis`),
+    ]);
+
+const FADE_COMMENT =
+    'FrequencyFade-60: Volatility 100 (1s) 1-tick Digit Over/Under, trade every tick (before-purchase reads nothing, waits for nothing). ANALYSIS once per sequence at settlement: Digits = last-digit list snapshot once; one loop tallies the last 30 digits into HighCount (5-9) / LowCount (0-4). Strong majority fades on the 70% tier (HighCount>=21 -> NextIsOver=0, Barrier=7 Digit Under 7; LowCount>=21 -> Over 2); clear majority fades on the 60% tier (18+ -> Under 6 / Over 3); balanced window fades the majority side. Barrier feeds PREDICTION, preset in after-purchase because trade options evaluate at cycle start. CLIENT SETTINGS (Run-once-at-start, the only two numbers): BaseStake (default $1) and MartingaleMultiplier (default 2). RUNS: Attempt 0 at BaseStake on the preset; a loss sets Stake = Stake x MartingaleMultiplier on the high-payout recovery tier Over 5 / Under 4 (same side); a second loss multiplies again; any win or third loss ends the sequence, resets to BaseStake, re-analyses and presets the next signal. TakeProfit = BaseStake x3 and StopLoss = BaseStake x (1 + M + MxM) (one full sequence at your settings) are calculated automatically. HONESTY: digits are independent random draws — past-digit analysis cannot change the next digit odds or create an edge; martingale reshapes outcomes (frequent small wins, occasional full-sequence loss) and expected value remains negative by the payout margin.';
+
+const buildFadeHead = (): string =>
     buildHead({
-        comment: REBOUND_COMMENT,
+        comment: FADE_COMMENT,
         tradeType: 'overunder',
         prediction: 'variable',
         variables: overUnderVariables,
         initialization: overUnderInitialization(3),
     });
 
-const buildReboundBefore = (): string => buildOverUnderBefore('b_rebound_buy');
+const buildFadeBefore = (): string => buildOverUnderBefore('b_fade_buy');
 
-const buildReboundAfter = (): string => buildOverUnderAfter(3, 6, true);
+const buildFadeAfter = (): string => buildOverUnderAfter(fadeEndSequenceXml('b_win_end'), fadeEndSequenceXml('b_bust_end'));
 
 // ---------------------------------------------------------------------------
-// Momentum-70 (analysis plays WITH the last-20 majority: Over 2 / Under 7; recovery Over 5 / Under 4)
+// TrendRide-70 (window 10, ride majority, adaptive barrier tiers)
 // ---------------------------------------------------------------------------
 
-const MOMENTUM_COMMENT =
-    'Momentum-70: fast 3-run trend bot, Volatility 100 (1s) 1-tick Digit Over/Under. NO WAITING: before-purchase reads nothing and buys the preset side on the current tick — a trade on essentially every tick. ANALYSIS (once per sequence, at settlement): Digits = last-digit list read once into a variable; one loop tallies the last 20 digits into HighCount (digits 5-9) / LowCount (0-4). If HighCount>=12 the next signal is preset WITH the majority (NextIsOver=1, Barrier=2 -> Digit Over 2); if LowCount>=12 preset Digit Under 7 (NextIsOver=0, Barrier=7); a balanced window follows the majority side. Barrier feeds PREDICTION and is preset in after-purchase because trade options evaluate at cycle start, so Run 1 of the next sequence is already armed. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset at BaseStake. A loss advances 0->1 with Stake = BaseStake x2 on the high-payout recovery tier Over 5 / Under 4 (Barrier 5/4, same side); a second loss advances 1->2 with Stake = BaseStake x4, same tier. Any win — or a third straight loss — ends the sequence, resets to BaseStake, runs the next last-20 analysis and presets the next signal. ONE STAKE SETTING ONLY: BaseStake (default $1) in Run-once-at-start; the x2/x4 martingale stakes and the session guard (TakeProfit = BaseStake x3, StopLoss = BaseStake x7) are calculated automatically — no other stake numbers are listed. Max loss of one full sequence at defaults: 1+2+4=$7, matched by StopLoss -$7. Base probabilities on independent uniform digits: primary Over 2/Under 7 = 70%, recovery Over 5/Under 4 = 40% with a high payout; the analysis only chooses direction. Live Deriv payout is shown at purchase and is not guaranteed.';
+/** TrendRide preset: ride the last-10 majority; 7+ → 70% tier, majority → 60% tier, balanced → follow the final digit's half. */
+const ridePresetXml = (prefix: string): string => {
+    const balanced = ifXml(
+        `${prefix}_if_balanced`,
+        compareXml('GTE', varGetXml('v_digit', 'Digit'), numXml(5), `${prefix}_cmp_balanced`),
+        presetSideXml(prefix, 'digithigh', 1, 3),
+        presetSideXml(prefix, 'digitlow', 0, 6)
+    );
+    const majority = ifXml(
+        `${prefix}_if_majority`,
+        compareXml('GT', varGetXml('v_high', 'HighCount'), varGetXml('v_low', 'LowCount'), `${prefix}_cmp_majority`),
+        presetSideXml(prefix, 'majorityhigh', 1, 3),
+        balanced
+    );
+    const low7 = ifXml(
+        `${prefix}_if_low7`,
+        compareXml('GTE', varGetXml('v_low', 'LowCount'), numXml(7), `${prefix}_cmp_low7`),
+        presetSideXml(prefix, 'low7', 0, 7),
+        majority
+    );
 
-const buildMomentumHead = (): string =>
+    return ifXml(
+        `${prefix}_if_high7`,
+        compareXml('GTE', varGetXml('v_high', 'HighCount'), numXml(7), `${prefix}_cmp_high7`),
+        presetSideXml(prefix, 'high7', 1, 2),
+        low7
+    );
+};
+
+const rideAnalysisXml = (prefix: string): string =>
+    chainXml([
+        setConstXml(`${prefix}_high0`, 'v_high', 'HighCount', 0),
+        setConstXml(`${prefix}_low0`, 'v_low', 'LowCount', 0),
+        setVarXml(`${prefix}_digits`, 'v_digits', 'Digits', '<block type="lastDigitList"></block>'),
+        analysisLoopXml(`${prefix}_loop`, overUnderCountXml(`${prefix}_loop`), 10),
+        ridePresetXml(prefix),
+    ]);
+
+/** End a sequence (any win, or third loss): Attempt 0 at BaseStake, next signal analysed + preset — Run 1 fires next tick. */
+const rideEndSequenceXml = (prefix: string): string =>
+    chainXml([
+        setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
+        setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
+        rideAnalysisXml(`${prefix}_analysis`),
+    ]);
+
+const RIDE_COMMENT =
+    'TrendRide-70: Volatility 100 (1s) 1-tick Digit Over/Under, trade every tick (before-purchase reads nothing, waits for nothing). ANALYSIS once per sequence at settlement: Digits = last-digit list snapshot once; one loop tallies only the last 10 digits into HighCount (5-9) / LowCount (0-4). Strong short majority rides on the 70% tier (HighCount>=7 -> NextIsOver=1, Barrier=2 Digit Over 2; LowCount>=7 -> Under 7); a weaker majority rides on the 60% tier (Over 3 / Under 6); a balanced window follows the final digit half read by the loop (Digit>=5 -> Over 3, else Under 6). Barrier feeds PREDICTION, preset in after-purchase because trade options evaluate at cycle start. CLIENT SETTINGS (Run-once-at-start, the only two numbers): BaseStake (default $1) and MartingaleMultiplier (default 2). RUNS: Attempt 0 at BaseStake on the preset; a loss sets Stake = Stake x MartingaleMultiplier on the high-payout recovery tier Over 5 / Under 4 (same side); a second loss multiplies again; any win or third loss ends the sequence, resets to BaseStake, re-analyses and presets the next signal. TakeProfit = BaseStake x3 and StopLoss = BaseStake x (1 + M + MxM) (one full sequence at your settings) are calculated automatically. HONESTY: digits are independent random draws — past-digit analysis cannot change the next digit odds or create an edge; martingale reshapes outcomes (frequent small wins, occasional full-sequence loss) and expected value remains negative by the payout margin.';
+
+const buildRideHead = (): string =>
     buildHead({
-        comment: MOMENTUM_COMMENT,
+        comment: RIDE_COMMENT,
         tradeType: 'overunder',
         prediction: 'variable',
         variables: overUnderVariables,
         initialization: overUnderInitialization(2),
     });
 
-const buildMomentumBefore = (): string => buildOverUnderBefore('b_momentum_buy');
+const buildRideBefore = (): string => buildOverUnderBefore('b_ride_buy');
 
-const buildMomentumAfter = (): string => buildOverUnderAfter(2, 7, false);
+const buildRideAfter = (): string => buildOverUnderAfter(rideEndSequenceXml('b_win_end'), rideEndSequenceXml('b_bust_end'));
 
 // ---------------------------------------------------------------------------
-// ParityPulse-50 (analysis plays the minority parity of the last 20; recovery: same parity x2/x4)
+// AbsentDigit-50 (window 30, count 0-9, play the least frequent digit's parity)
 // ---------------------------------------------------------------------------
 
-const PARITYPULSE_COMMENT =
-    'ParityPulse-50: fast 3-run counter-parity bot, Volatility 100 (1s) 1-tick Digit Even/Odd. NO WAITING: before-purchase reads nothing and buys the preset parity on the current tick — a trade on essentially every tick. ANALYSIS (once per sequence, at settlement): Digits = last-digit list read once into a variable; one loop tallies the last 20 digits into EvenCount / OddCount (Digit mod 2). If EvenCount>=12 the next signal presets the minority parity (NextIsEven=0 -> buy Digit Odd); if OddCount>=12 preset Digit Even (NextIsEven=1); a balanced window plays against the majority. THE 3 RUNS (no re-analysis): Attempt 0 buys the preset parity at BaseStake. A loss advances 0->1 with Stake = BaseStake x2 on the SAME high-payout parity contract; a second loss advances 1->2 with Stake = BaseStake x4, same contract, so one recovery win covers the earlier losses. Any win — or a third straight loss — ends the sequence, resets to BaseStake, runs the next last-20 analysis and presets the next parity. ONE STAKE SETTING ONLY: BaseStake (default $1) in Run-once-at-start; the x2/x4 martingale stakes and the session guard (TakeProfit = BaseStake x3, StopLoss = BaseStake x7) are calculated automatically — no other stake numbers are listed. Max loss of one full sequence at defaults: 1+2+4=$7, matched by StopLoss -$7. Base probability of Digit Even/Odd on independent uniform digits is 50% with a high payout tier; the analysis only chooses direction. Live Deriv payout is shown at purchase and is not guaranteed.';
-
-const parityVariables: Array<[id: string, name: string]> = [
+const absentVariables: Array<[id: string, name: string]> = [
     ['v_stake', 'Stake'],
     ['v_base', 'BaseStake'],
+    ['v_mult', 'MartingaleMultiplier'],
     ['v_prevtotal', 'PrevTotal'],
     ['v_tp', 'TakeProfit'],
     ['v_sl', 'StopLoss'],
@@ -469,89 +523,117 @@ const parityVariables: Array<[id: string, name: string]> = [
     ['v_nexteven', 'NextIsEven'],
     ['v_digits', 'Digits'],
     ['v_index', 'Index'],
-    ['v_even', 'EvenCount'],
-    ['v_odd', 'OddCount'],
+    ['v_absent', 'AbsentDigit'],
+    ['v_min', 'MinCount'],
+    ['v_c0', 'Digit0Count'],
+    ['v_c1', 'Digit1Count'],
+    ['v_c2', 'Digit2Count'],
+    ['v_c3', 'Digit3Count'],
+    ['v_c4', 'Digit4Count'],
+    ['v_c5', 'Digit5Count'],
+    ['v_c6', 'Digit6Count'],
+    ['v_c7', 'Digit7Count'],
+    ['v_c8', 'Digit8Count'],
+    ['v_c9', 'Digit9Count'],
 ];
 
-const parityInitialization = (): string =>
-    chainXml([
-        setConstXml('b_init_base', 'v_base', 'BaseStake', 1),
-        setVarXml('b_init_stake', 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-        setVarXml('b_init_tp', 'v_tp', 'TakeProfit', mulBaseXml('b_init_tp_mul', 3)),
-        setVarXml('b_init_sl', 'v_sl', 'StopLoss', mulBaseXml('b_init_sl_mul', 7)),
-        setConstXml('b_init_prevtotal', 'v_prevtotal', 'PrevTotal', 0),
-        setConstXml('b_init_attempt', 'v_attempt', 'Attempt', 0),
-        setConstXml('b_init_nexteven', 'v_nexteven', 'NextIsEven', 1),
-    ]);
+const ABSENT_COMMENT =
+    'AbsentDigit-50: Volatility 100 (1s) 1-tick Digit Even/Odd, trade every tick (before-purchase reads nothing, waits for nothing). ANALYSIS once per sequence at settlement: Digits = last-digit list snapshot once; one loop over the last 30 digits counts each digit 0-9 into Digit0Count..Digit9Count; a find-min pass sets AbsentDigit to the least frequent digit (ties keep the smaller digit); the next signal plays THAT digit parity (AbsentDigit even -> NextIsEven=1 Digit Even; odd -> NextIsEven=0 Digit Odd), so the traded parity is driven by the scan and varies constantly. CLIENT SETTINGS (Run-once-at-start, the only two numbers): BaseStake (default $1) and MartingaleMultiplier (default 2). RUNS: Attempt 0 at BaseStake on the preset parity; a loss sets Stake = Stake x MartingaleMultiplier on the SAME parity contract; a second loss multiplies again; any win or third loss ends the sequence, resets to BaseStake, re-analyses and presets the next parity. TakeProfit = BaseStake x3 and StopLoss = BaseStake x (1 + M + MxM) (one full sequence at your settings) are calculated automatically. HONESTY: digits are independent random draws — an absent digit is not due, analysis cannot create an edge; martingale reshapes outcomes (frequent small wins, occasional full-sequence loss) and expected value remains negative by the payout margin.';
 
-const buildParityPulseHead = (): string =>
+const buildAbsentHead = (): string =>
     buildHead({
-        comment: PARITYPULSE_COMMENT,
+        comment: ABSENT_COMMENT,
         tradeType: 'evenodd',
         prediction: 'none',
-        variables: parityVariables,
-        initialization: parityInitialization(),
+        variables: absentVariables,
+        initialization: commonInitialization([setConstXml('b_init_nexteven', 'v_nexteven', 'NextIsEven', 1)]),
     });
 
 /** Before-purchase: buy the preset parity immediately. No digit read, no gate, no wait. */
-const buildParityPulseBefore = (): string =>
+const buildAbsentBefore = (): string =>
     beforeBlockXml(
         chainXml([
             snapshotXml(),
             ifXml(
-                'b_parity_if_side',
-                eqVarXml('v_nexteven', 'NextIsEven', 1, 'b_parity_cmp_side'),
-                purchaseXml('DIGITEVEN', 'b_parity_buy_even'),
-                purchaseXml('DIGITODD', 'b_parity_buy_odd')
+                'b_absent_if_side',
+                eqVarXml('v_nexteven', 'NextIsEven', 1, 'b_absent_cmp_side'),
+                purchaseXml('DIGITEVEN', 'b_absent_buy_even'),
+                purchaseXml('DIGITODD', 'b_absent_buy_odd')
             ),
         ])
     );
 
-/** The full last-20 analysis for ParityPulse: reset counters, snapshot the list once, tally, preset the minority parity. */
-const parityAnalysisXml = (prefix: string): string => {
-    const presetNext = (suffix: string, value: number): string =>
-        setConstXml(`${prefix}_${suffix}_nexteven`, 'v_nexteven', 'NextIsEven', value);
+/** Absent-digit tally: Digit == k -> DigitkCount++ (nested if chain, digit 9 is the final else). */
+const absentCountXml = (prefix: string): string => {
+    const branch = (digit: number): string => {
+        if (digit === 9) return incrementXml(`${prefix}_c9`, 'v_c9', 'Digit9Count');
+        return ifXml(
+            `${prefix}_cnt_if${digit}`,
+            compareXml('EQ', varGetXml('v_digit', 'Digit'), numXml(digit), `${prefix}_cnt_cmp${digit}`),
+            incrementXml(`${prefix}_c${digit}`, `v_c${digit}`, `Digit${digit}Count`),
+            branch(digit + 1)
+        );
+    };
+    return branch(0);
+};
 
-    const tieBreak = ifXml(
-        `${prefix}_if_tie`,
-        compareXml(
-            'GT',
-            varGetXml('v_even', 'EvenCount'),
-            varGetXml('v_odd', 'OddCount'),
-            `${prefix}_cmp_tie`
-        ),
-        presetNext('tieeven', 0),
-        presetNext('tieodd', 1)
-    );
-    const oddBranch = ifXml(
-        `${prefix}_if_odd12`,
-        compareXml('GTE', varGetXml('v_odd', 'OddCount'), numXml(12), `${prefix}_cmp_odd12`),
-        presetNext('odd12', 1),
-        tieBreak
+/** Find-min steps (single-root blocks, spread into the analysis chain): AbsentDigit/MinCount start at digit 0, then strict improvement wins. */
+const absentFindSteps = (prefix: string): string[] => {
+    const steps: string[] = [
+        setConstXml(`${prefix}_absent0`, 'v_absent', 'AbsentDigit', 0),
+        setVarXml(`${prefix}_min0`, 'v_min', 'MinCount', varGetXml('v_c0', 'Digit0Count')),
+    ];
+    for (let k = 1; k <= 9; k++) {
+        steps.push(
+            ifXml(
+                `${prefix}_min_if${k}`,
+                compareXml('LT', varGetXml(`v_c${k}`, `Digit${k}Count`), varGetXml('v_min', 'MinCount'), `${prefix}_min_cmp${k}`),
+                chainXml([
+                    setVarXml(`${prefix}_min_set${k}`, 'v_min', 'MinCount', varGetXml(`v_c${k}`, `Digit${k}Count`)),
+                    setConstXml(`${prefix}_absent${k}`, 'v_absent', 'AbsentDigit', k),
+                ])
+            )
+        );
+    }
+    return steps;
+};
+
+/** The full absent-digit analysis: zero the 10 counters, snapshot once, tally last 30, find-min, preset that digit's parity. */
+const absentAnalysisXml = (prefix: string): string => {
+    const zeroCounters = Array.from({ length: 10 }, (_, k) =>
+        setConstXml(`${prefix}_c${k}zero`, `v_c${k}`, `Digit${k}Count`, 0)
     );
     const preset = ifXml(
-        `${prefix}_if_even12`,
-        compareXml('GTE', varGetXml('v_even', 'EvenCount'), numXml(12), `${prefix}_cmp_even12`),
-        presetNext('even12', 0),
-        oddBranch
+        `${prefix}_if_absentpar`,
+        compareXml(
+            'EQ',
+            `<block type="math_modulo" id="${prefix}_absent_mod"><value name="DIVIDEND">${varGetXml(
+                'v_absent',
+                'AbsentDigit'
+            )}</value><value name="DIVISOR">${numXml(2)}</value></block>`,
+            numXml(0),
+            `${prefix}_absent_cmp`
+        ),
+        setConstXml(`${prefix}_absent_even`, 'v_nexteven', 'NextIsEven', 1),
+        setConstXml(`${prefix}_absent_odd`, 'v_nexteven', 'NextIsEven', 0)
     );
 
     return chainXml([
-        setConstXml(`${prefix}_even0`, 'v_even', 'EvenCount', 0),
-        setConstXml(`${prefix}_odd0`, 'v_odd', 'OddCount', 0),
+        ...zeroCounters,
         setVarXml(`${prefix}_digits`, 'v_digits', 'Digits', '<block type="lastDigitList"></block>'),
-        analysisLoopXml(`${prefix}_loop`, parityCountXml(`${prefix}_loop`)),
+        analysisLoopXml(`${prefix}_loop`, absentCountXml(`${prefix}_loop`), 30),
+        ...absentFindSteps(prefix),
         preset,
     ]);
 };
 
-const buildParityPulseAfter = (): string => {
-    // End a sequence: Attempt 0 at BaseStake, next parity from the last-20 analysis.
+const buildAbsentAfter = (): string => {
+    // End a sequence: Attempt 0 at BaseStake, next parity from the absent-digit analysis.
     const endSequence = (prefix: string): string =>
         chainXml([
             setConstXml(`${prefix}_attempt`, 'v_attempt', 'Attempt', 0),
             setVarXml(`${prefix}_stake`, 'v_stake', 'Stake', varGetXml('v_base', 'BaseStake')),
-            parityAnalysisXml(`${prefix}_analysis`),
+            absentAnalysisXml(`${prefix}_analysis`),
         ]);
 
     const advance = ifXml(
@@ -559,14 +641,14 @@ const buildParityPulseAfter = (): string => {
         eqVarXml('v_attempt', 'Attempt', 0, 'b_advance_cmp_attempt0'),
         chainXml([
             setConstXml('b_rec1_attempt', 'v_attempt', 'Attempt', 1),
-            setVarXml('b_rec1_stake', 'v_stake', 'Stake', mulBaseXml('b_rec1_mul', 2)),
+            setVarXml('b_rec1_stake', 'v_stake', 'Stake', mulStakeXml('b_rec1_mul')),
         ]),
         ifXml(
             'b_advance_if_attempt1',
             eqVarXml('v_attempt', 'Attempt', 1, 'b_advance_cmp_attempt1'),
             chainXml([
                 setConstXml('b_rec2_attempt', 'v_attempt', 'Attempt', 2),
-                setVarXml('b_rec2_stake', 'v_stake', 'Stake', mulBaseXml('b_rec2_mul', 4)),
+                setVarXml('b_rec2_stake', 'v_stake', 'Stake', mulStakeXml('b_rec2_mul')),
             ]),
             endSequence('b_bust_end')
         )
@@ -583,18 +665,18 @@ const buildParityPulseAfter = (): string => {
 
 export function buildFreeBotXml(kind: FreeBotKind): string {
     switch (kind) {
-        case 'momentum':
-            return `${buildMomentumHead()}${buildMomentumBefore()}${DURING_PURCHASE_BLOCK}${buildMomentumAfter()}</xml>`;
-        case 'paritypulse':
-            return `${buildParityPulseHead()}${buildParityPulseBefore()}${DURING_PURCHASE_BLOCK}${buildParityPulseAfter()}</xml>`;
-        case 'rebound':
+        case 'absent':
+            return `${buildAbsentHead()}${buildAbsentBefore()}${DURING_PURCHASE_BLOCK}${buildAbsentAfter()}</xml>`;
+        case 'ride':
+            return `${buildRideHead()}${buildRideBefore()}${DURING_PURCHASE_BLOCK}${buildRideAfter()}</xml>`;
+        case 'fade':
         default:
-            return `${buildReboundHead()}${buildReboundBefore()}${DURING_PURCHASE_BLOCK}${buildReboundAfter()}</xml>`;
+            return `${buildFadeHead()}${buildFadeBefore()}${DURING_PURCHASE_BLOCK}${buildFadeAfter()}</xml>`;
     }
 }
 
-/** Rebound-60 XML (the library seed bot). */
-export const SEED_BOT_XML = buildFreeBotXml('rebound');
+/** FrequencyFade-60 XML (the library seed bot). */
+export const SEED_BOT_XML = buildFreeBotXml('fade');
 
 export function getFreeBotTemplateMeta(kind: FreeBotKind): FreeBotTemplateMeta {
     return FREE_BOT_TEMPLATES.find(template => template.kind === kind) || FREE_BOT_TEMPLATES[0];

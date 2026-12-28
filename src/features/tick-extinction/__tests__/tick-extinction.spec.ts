@@ -26,7 +26,7 @@ const makeRootStoreMock = () => {
 };
 
 describe('xml-analyzer', () => {
-    it('parses the bundled Rebound-60 bot', () => {
+    it('parses the bundled FrequencyFade-60 bot', () => {
         const analysis = analyzeStrategyXml(SEED_BOT_XML);
 
         expect(analysis.valid).toBe(true);
@@ -41,6 +41,7 @@ describe('xml-analyzer', () => {
         expect(analysis.durationUnit).toBe('t');
         expect(analysis.vars).toMatchObject({
             BaseStake: 1,
+            MartingaleMultiplier: 2,
             PrevTotal: 0,
             Barrier: 3,
             NextIsOver: 1,
@@ -57,7 +58,7 @@ describe('xml-analyzer', () => {
     });
 
     it('parses every gallery template into the current app schema', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['fade', 'absent', 'ride']);
         FREE_BOT_TEMPLATES.forEach(template => {
             const analysis = analyzeStrategyXml(getFreeBotTemplate(template.kind).xml);
             expect(analysis.valid).toBe(true);
@@ -120,7 +121,7 @@ describe('Free Bots tab placement', () => {
 
 describe('created gallery bots (bots/*.xml standalone files)', () => {
     it('matches the in-app template exactly (modulo whitespace)', () => {
-        const filePath = path.join(__dirname, '../../../../bots/rebound60_bot.xml');
+        const filePath = path.join(__dirname, '../../../../bots/frequencyfade60_bot.xml');
         const fileXml = fs.readFileSync(filePath, 'utf8');
         expect(normalizeXmlForDedup(fileXml)).toBe(normalizeXmlForDedup(SEED_BOT_XML));
     });
@@ -143,15 +144,15 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
         expect(SEED_BOT_XML).toContain('type="check_sell"');
         expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITOVER</field>');
         expect(SEED_BOT_XML).toContain('<field name="PURCHASE_LIST">DIGITUNDER</field>');
-        expect(analysis.vars).toMatchObject({ BaseStake: 1, Barrier: 3, NextIsOver: 1 });
+        expect(analysis.vars).toMatchObject({ BaseStake: 1, MartingaleMultiplier: 2, Barrier: 3, NextIsOver: 1 });
         expect(analysis.restartOnError).toBe(true);
     });
 
     it('creates into the library and opens in Bot Builder in one flow', async () => {
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const template = getFreeBotTemplate('rebound');
-        const bot = store.addTemplateXml(template.xml, template.fileName, 'rebound');
+        const template = getFreeBotTemplate('fade');
+        const bot = store.addTemplateXml(template.xml, template.fileName, 'fade');
         expect(bot).not.toBeNull();
 
         await store.openBot(bot!.id);
@@ -163,15 +164,16 @@ describe('created gallery bots (bots/*.xml standalone files)', () => {
     });
 });
 
-describe('Rebound-60 3-run setup at Run-once-at-start', () => {
-    it('leads the gallery, with one stake setting at start (everything else calculated)', () => {
-        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
+describe('FrequencyFade-60 3-run setup at Run-once-at-start', () => {
+    it('leads the gallery, with two client settings at start (stake + martingale multiplier)', () => {
+        expect(FREE_BOT_TEMPLATES.map(template => template.kind)).toEqual(['fade', 'absent', 'ride']);
 
-        const bot = getFreeBotTemplate('rebound');
+        const bot = getFreeBotTemplate('fade');
         const analysis = analyzeStrategyXml(bot.xml);
         expect(bot.requiresEntryPoint).toBe(false);
         expect(analysis.vars).toMatchObject({
             BaseStake: 1,
+            MartingaleMultiplier: 2,
             PrevTotal: 0,
             Barrier: 3,
             NextIsOver: 1,
@@ -192,19 +194,19 @@ describe('Rebound-60 3-run setup at Run-once-at-start', () => {
         window.localStorage.clear();
         const rootStore = makeRootStoreMock();
         const store = new TickExtinctionLibraryStore(rootStore);
-        const template = getFreeBotTemplate('rebound');
+        const template = getFreeBotTemplate('fade');
 
-        await expect(store.loadTemplateToBuilder('rebound')).resolves.toBe(true);
+        await expect(store.loadTemplateToBuilder('fade')).resolves.toBe(true);
 
         expect(rootStore.load_modal.loadStrategyToBuilder).toHaveBeenCalledWith(
-            expect.objectContaining({ name: 'rebound60_bot', xml: template.xml, save_type: 'local' })
+            expect.objectContaining({ name: 'frequencyfade60_bot', xml: template.xml, save_type: 'local' })
         );
         expect(rootStore.dashboard.setActiveTab).toHaveBeenCalledWith(DBOT_TABS.BOT_BUILDER);
         expect(store.bots).toHaveLength(0);
     });
 
     it('buys the preset side immediately (no waiting gate) and advances a 3-attempt sequence after a loss', () => {
-        const xml = getFreeBotTemplate('rebound').xml;
+        const xml = getFreeBotTemplate('fade').xml;
         expect(xml).toContain('type="lastDigitList"');
         expect(xml).not.toContain('type="last_digit"');
         expect(xml).not.toContain('LowStreak');
@@ -244,23 +246,23 @@ describe('TickExtinctionLibraryStore', () => {
         window.localStorage.clear();
     });
 
-    it('seeds the bundled Rebound-60 exactly once', () => {
+    it('seeds the bundled FrequencyFade-60 exactly once', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
         expect(store.seedIfEmpty(SEED_BOT_XML)).toBe(true);
         expect(store.seedIfEmpty(SEED_BOT_XML)).toBe(false);
         expect(store.bots).toHaveLength(1);
-        expect(store.bots[0].galleryKind).toBe('rebound');
-        expect(store.bots[0].name).toBe('rebound60_bot');
+        expect(store.bots[0].galleryKind).toBe('fade');
+        expect(store.bots[0].name).toBe('frequencyfade60_bot');
     });
 
     it('dedupes identical XML and reuses gallery kinds', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
-        const first = store.addTemplateXml(getFreeBotTemplate('rebound').xml, 'rebound60_bot.xml', 'rebound');
-        const second = store.addTemplateXml(getFreeBotTemplate('rebound').xml, 'rebound60_bot.xml', 'rebound');
+        const first = store.addTemplateXml(getFreeBotTemplate('fade').xml, 'frequencyfade60_bot.xml', 'fade');
+        const second = store.addTemplateXml(getFreeBotTemplate('fade').xml, 'frequencyfade60_bot.xml', 'fade');
         expect(second?.id).toBe(first?.id);
         expect(store.bots).toHaveLength(1);
 
-        const dup = store.addXml(getFreeBotTemplate('rebound').xml, 'another name.xml', 'import');
+        const dup = store.addXml(getFreeBotTemplate('fade').xml, 'another name.xml', 'import');
         expect(dup?.id).toBe(first?.id);
         expect(store.bots).toHaveLength(1);
     });
@@ -336,7 +338,7 @@ describe('TickExtinctionLibraryStore', () => {
         const store = new TickExtinctionLibraryStore(makeRootStoreMock());
         const first = store.addXml(SEED_BOT_XML, 'first.xml', 'builder');
         const secondXml = SEED_BOT_XML.replace('>7<', '>8<');
-        const second = store.addXml(secondXml, 'second.xml', 'gallery', 'rebound');
+        const second = store.addXml(secondXml, 'second.xml', 'gallery', 'fade');
         expect(first).not.toBeNull();
         expect(second).not.toBeNull();
         expect(store.selectedId).toBe(second!.id);

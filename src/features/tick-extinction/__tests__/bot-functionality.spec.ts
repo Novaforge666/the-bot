@@ -106,7 +106,19 @@ const mulFactorOfBlock = (block: Element | undefined): number | null => {
     return Number.isFinite(num) ? num : null;
 };
 
-const mulFactorBySetId = (doc: Document, setBlockId: string): number | null => mulFactorOfBlock(byIdAttr(doc, setBlockId));
+/** True when the set block's value envelope multiplies Stake by the client-set MartingaleMultiplier. */
+const stakeMultipliesByMultiplier = (doc: Document, setBlockId: string): boolean => {
+    const block = byIdAttr(doc, setBlockId);
+    if (!block) return false;
+    const inner = Array.from(block.getElementsByTagName('block'));
+    const arith = inner.find(x => x.getAttribute('type') === 'math_arithmetic' && directField(x, 'OP') === 'MULTIPLY');
+    const usesMultiplier = inner.some(
+        b =>
+            b.getAttribute('type') === 'variables_get' &&
+            elementChildren(b).find(c => c.localName === 'field')?.textContent === 'MartingaleMultiplier'
+    );
+    return Boolean(arith && usesMultiplier);
+};
 
 interface BotExpectation {
     tradeType: string;
@@ -117,13 +129,14 @@ interface BotExpectation {
 }
 
 const EXPECTED: Record<FreeBotKind, BotExpectation> = {
-    rebound: {
+    fade: {
         tradeType: 'overunder',
         prediction: 'variable',
         purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
         variables: [
             'Stake',
             'BaseStake',
+            'MartingaleMultiplier',
             'PrevTotal',
             'TakeProfit',
             'StopLoss',
@@ -138,19 +151,21 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         ],
         initLiterals: {
             BaseStake: 1,
+            MartingaleMultiplier: 2,
             PrevTotal: 0,
             Barrier: 3,
             NextIsOver: 1,
             Attempt: 0,
         },
     },
-    momentum: {
+    ride: {
         tradeType: 'overunder',
         prediction: 'variable',
         purchaseContracts: ['DIGITOVER', 'DIGITUNDER'],
         variables: [
             'Stake',
             'BaseStake',
+            'MartingaleMultiplier',
             'PrevTotal',
             'TakeProfit',
             'StopLoss',
@@ -165,19 +180,21 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
         ],
         initLiterals: {
             BaseStake: 1,
+            MartingaleMultiplier: 2,
             PrevTotal: 0,
             Barrier: 2,
             NextIsOver: 1,
             Attempt: 0,
         },
     },
-    paritypulse: {
+    absent: {
         tradeType: 'evenodd',
         prediction: 'none',
         purchaseContracts: ['DIGITEVEN', 'DIGITODD'],
         variables: [
             'Stake',
             'BaseStake',
+            'MartingaleMultiplier',
             'PrevTotal',
             'TakeProfit',
             'StopLoss',
@@ -186,11 +203,22 @@ const EXPECTED: Record<FreeBotKind, BotExpectation> = {
             'NextIsEven',
             'Digits',
             'Index',
-            'EvenCount',
-            'OddCount',
+            'AbsentDigit',
+            'MinCount',
+            'Digit0Count',
+            'Digit1Count',
+            'Digit2Count',
+            'Digit3Count',
+            'Digit4Count',
+            'Digit5Count',
+            'Digit6Count',
+            'Digit7Count',
+            'Digit8Count',
+            'Digit9Count',
         ],
         initLiterals: {
             BaseStake: 1,
+            MartingaleMultiplier: 2,
             PrevTotal: 0,
             Attempt: 0,
             NextIsEven: 1,
@@ -253,12 +281,21 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
         expect(initValues.get(name)).toBe(value);
     });
 
-    // ONE stake setting: BaseStake is the only stake literal; Stake copies it and the
+    // TWO client settings: BaseStake + MartingaleMultiplier literals; Stake copies BaseStake and the
     // session guard is calculated (TakeProfit = BaseStake x3, StopLoss = BaseStake x7).
     const initSetByVar = (name: string) =>
         initBlocks.find(b => b.getAttribute('type') === 'variables_set' && directField(b, 'VAR') === name);
     expect(mulFactorOfBlock(initSetByVar('TakeProfit'))).toBe(3);
-    expect(mulFactorOfBlock(initSetByVar('StopLoss'))).toBe(7);
+    // StopLoss = BaseStake x (1 + M + MxM) with M = MartingaleMultiplier: nested arithmetic referencing the multiplier.
+    const stopLossBlocks = Array.from(initSetByVar('StopLoss')?.getElementsByTagName('block') || []);
+    expect(stopLossBlocks.filter(b => b.getAttribute('type') === 'math_arithmetic').length).toBeGreaterThanOrEqual(3);
+    expect(
+        stopLossBlocks.filter(
+            b =>
+                b.getAttribute('type') === 'variables_get' &&
+                elementChildren(b).find(c => c.localName === 'field')?.textContent === 'MartingaleMultiplier'
+        ).length
+    ).toBeGreaterThanOrEqual(3);
     const stakeInit = initSetByVar('Stake');
     expect(
         Array.from(stakeInit?.getElementsByTagName('block') || []).some(b => b.getAttribute('type') === 'variables_get')
@@ -343,9 +380,9 @@ const auditBotXml = (xml: string, expected: BotExpectation): void => {
 };
 
 describe('every gallery bot is functional', () => {
-    it('the gallery contains Rebound-60, Momentum-70 and ParityPulse-50', () => {
-        expect(FREE_BOT_TEMPLATES.map(t => t.kind)).toEqual(['rebound', 'momentum', 'paritypulse']);
-        expect(FREE_BOT_TEMPLATES.map(t => t.name)).toEqual(['Rebound-60', 'Momentum-70', 'ParityPulse-50']);
+    it('the gallery contains FrequencyFade-60, AbsentDigit-50 and TrendRide-70', () => {
+        expect(FREE_BOT_TEMPLATES.map(t => t.kind)).toEqual(['fade', 'absent', 'ride']);
+        expect(FREE_BOT_TEMPLATES.map(t => t.name)).toEqual(['FrequencyFade-60', 'AbsentDigit-50', 'TrendRide-70']);
     });
 
     FREE_BOT_TEMPLATES.forEach(template => {
@@ -364,6 +401,7 @@ describe('every gallery bot is functional', () => {
             expect(blocksByType(doc, 'controls_for')).toHaveLength(2);
             const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
             expect(varNames).toContain('Digit');
+            expect(varNames).toContain('MartingaleMultiplier');
             expect(varNames).toContain('Digits');
             expect(varNames).toContain('Index');
             expect(varNames).not.toContain('Cooldown');
@@ -386,9 +424,9 @@ describe('every gallery bot is functional', () => {
 
     it('every bot runs a capped 3-attempt sequence: Attempt 0 -> 1 (x2) -> 2 (x2), then reset', () => {
         const advancePrefix: Record<FreeBotKind, string> = {
-            rebound: 'b_advance_',
-            momentum: 'b_advance_',
-            paritypulse: 'b_',
+            fade: 'b_advance_',
+            ride: 'b_advance_',
+            absent: 'b_',
         };
         FREE_BOT_TEMPLATES.forEach(template => {
             const doc = parseXml(getFreeBotTemplate(template.kind).xml);
@@ -399,41 +437,45 @@ describe('every gallery bot is functional', () => {
             expect(setNumberById(doc, 'b_win_end_attempt')).toBe(0);
             expect(byIdAttr(doc, `${prefix}rec1_stake`)).toBeDefined();
             expect(byIdAttr(doc, `${prefix}rec2_stake`)).toBeDefined();
-            // Martingale is calculated from the single BaseStake setting: x2 then x4.
-            expect(mulFactorBySetId(doc, `${prefix}rec1_stake`)).toBe(2);
-            expect(mulFactorBySetId(doc, `${prefix}rec2_stake`)).toBe(4);
+            // Martingale progression uses the CLIENT-SET multiplier: Stake = Stake x MartingaleMultiplier.
+            expect(stakeMultipliesByMultiplier(doc, `${prefix}rec1_stake`)).toBe(true);
+            expect(stakeMultipliesByMultiplier(doc, `${prefix}rec2_stake`)).toBe(true);
         });
     });
 
-    it('Rebound-60 analysis plays AGAINST the last-20 majority (Under 6 / Over 3), recovery Over 5 / Under 4', () => {
-        const doc = parseXml(getFreeBotTemplate('rebound').xml);
-        expect(setNumberById(doc, 'b_win_end_analysis_high12_barrier')).toBe(6);
-        expect(setNumberById(doc, 'b_win_end_analysis_high12_next')).toBe(0);
-        expect(setNumberById(doc, 'b_win_end_analysis_low12_barrier')).toBe(3);
-        expect(setNumberById(doc, 'b_win_end_analysis_low12_next')).toBe(1);
+    it('FrequencyFade-60 fades the last-30 majority with adaptive tiers (21+ Under 7/Over 2, 18+ Under 6/Over 3)', () => {
+        const doc = parseXml(getFreeBotTemplate('fade').xml);
+        expect(setNumberById(doc, 'b_win_end_analysis_high21_barrier')).toBe(7);
+        expect(setNumberById(doc, 'b_win_end_analysis_high21_next')).toBe(0);
+        expect(setNumberById(doc, 'b_win_end_analysis_low21_barrier')).toBe(2);
+        expect(setNumberById(doc, 'b_win_end_analysis_high18_barrier')).toBe(6);
+        expect(setNumberById(doc, 'b_win_end_analysis_low18_barrier')).toBe(3);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
         expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec2_preset_barrier_under')).toBe(4);
     });
 
-    it('Momentum-70 analysis plays WITH the last-20 majority (Over 2 / Under 7), recovery Over 5 / Under 4', () => {
-        const doc = parseXml(getFreeBotTemplate('momentum').xml);
-        expect(setNumberById(doc, 'b_win_end_analysis_high12_barrier')).toBe(2);
-        expect(setNumberById(doc, 'b_win_end_analysis_high12_next')).toBe(1);
-        expect(setNumberById(doc, 'b_win_end_analysis_low12_barrier')).toBe(7);
-        expect(setNumberById(doc, 'b_win_end_analysis_low12_next')).toBe(0);
+    it('TrendRide-70 rides the last-10 majority (7+ Over 2/Under 7), recovery Over 5 / Under 4', () => {
+        const doc = parseXml(getFreeBotTemplate('ride').xml);
+        expect(setNumberById(doc, 'b_win_end_analysis_high7_barrier')).toBe(2);
+        expect(setNumberById(doc, 'b_win_end_analysis_high7_next')).toBe(1);
+        expect(setNumberById(doc, 'b_win_end_analysis_low7_barrier')).toBe(7);
+        expect(setNumberById(doc, 'b_win_end_analysis_digithigh_barrier')).toBe(3);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_over')).toBe(5);
         expect(setNumberById(doc, 'b_advance_rec1_preset_barrier_under')).toBe(4);
     });
 
-    it('ParityPulse-50 has no barrier and presets the minority parity of the last 20', () => {
-        const doc = parseXml(getFreeBotTemplate('paritypulse').xml);
+    it('AbsentDigit-50 has no barrier, counts digits 0-9 and plays the absent digit parity', () => {
+        const doc = parseXml(getFreeBotTemplate('absent').xml);
         const varNames = Array.from(doc.getElementsByTagName('variable')).map(v => v.textContent);
         expect(varNames).not.toContain('Barrier');
         expect(varNames).toContain('NextIsEven');
-        expect(setNumberById(doc, 'b_win_end_analysis_even12_nexteven')).toBe(0);
-        expect(setNumberById(doc, 'b_win_end_analysis_odd12_nexteven')).toBe(1);
+        expect(varNames).toContain('AbsentDigit');
+        expect(varNames).toContain('Digit0Count');
+        expect(varNames).toContain('Digit9Count');
+        expect(setNumberById(doc, 'b_win_end_analysis_absent_even')).toBe(1);
+        expect(setNumberById(doc, 'b_win_end_analysis_absent_odd')).toBe(0);
     });
 
     it('analysis scans the last-20 digit list at settlement to preset the next signal', () => {
