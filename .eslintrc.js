@@ -21,6 +21,9 @@ module.exports = {
         gapi: 'readonly',
         __webpack_public_path__: 'readonly',
     },
+    settings: {
+        react: { version: 'detect' },
+    },
     extends: ['eslint:recommended', 'plugin:react/recommended', 'plugin:@typescript-eslint/recommended'],
     plugins: ['react', 'react-hooks', 'simple-import-sort', '@typescript-eslint'],
     rules: {
@@ -32,6 +35,19 @@ module.exports = {
         'react/prop-types': 'off',
         '@typescript-eslint/no-explicit-any': 'warn',
         '@typescript-eslint/no-var-requires': 'off',
+        // Legacy vendored files carry `@ts-nocheck — vendored bot code …` (see
+        // AGENTS.md). Allow ts-nocheck only with a written justification, so new
+        // suppressions must say why; bare suppressions still error.
+        '@typescript-eslint/ban-ts-comment': [
+            'error',
+            {
+                'ts-expect-error': 'allow-with-description',
+                'ts-ignore': true,
+                'ts-nocheck': 'allow-with-description',
+                minimumDescriptionLength: 10,
+            },
+        ],
+        '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
     overrides: [
         {

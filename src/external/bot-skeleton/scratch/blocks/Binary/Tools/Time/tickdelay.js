@@ -1,14 +1,9 @@
 import { localize } from '@deriv-com/translations';
-import DBotStore from '../../../../dbot-store';
-import { evaluateExpression, modifyContextMenu } from '../../../../utils';
+import { modifyContextMenu, parseNumericExpression } from '../../../../utils';
 
 Blockly.Blocks.tick_delay = {
     init() {
         this.jsonInit(this.definition());
-        const { client } = DBotStore.instance;
-        if (client && client.is_logged_in) {
-            this.workspace_to_code = Blockly.JavaScript.javascriptGenerator.workspaceToCode(Blockly.derivWorkspace);
-        }
     },
     definition() {
         return {
@@ -49,22 +44,23 @@ Blockly.Blocks.tick_delay = {
     getRequiredValueInputs() {
         return {
             TICKDELAYVALUE: input_value => {
-                const evaluated_result = evaluateExpression(input_value);
-                if (evaluated_result === 'invalid_input') {
-                    // this was done to check if any equation or varible assignment is present in the code.
-                    if (this.workspace_to_code && this.workspace_to_code.includes(input_value)) {
-                        return false;
-                    }
+                // Validate statically: constant expressions are folded safely,
+                // while variables/calls are left for the sandboxed runtime.
+                const parsed_result = parseNumericExpression(input_value);
+
+                if (parsed_result.kind === 'invalid') {
                     this.error_message = localize('Invalid Input {{ input_value }}.', { input_value });
                     return true;
                 }
 
-                if (evaluated_result < 0) {
+                if (parsed_result.kind === 'constant' && parsed_result.value < 0) {
                     this.error_message = localize('Values cannot be negative. Provided value: {{ input_value }}.', {
                         input_value,
                     });
                     return true;
                 }
+
+                return false;
             },
         };
     },

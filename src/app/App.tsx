@@ -1,21 +1,54 @@
 import { lazy, Suspense } from 'react';
 import React from 'react';
 import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from 'react-router';
-import { cleanupUrl, handleOAuthCallback } from '@/external/deriv-core';
 import ChunkLoader from '@/components/loader/chunk-loader';
 import LocalStorageSyncWrapper from '@/components/localStorage-sync-wrapper';
 import RoutePromptDialog from '@/components/route-prompt-dialog';
+import { getOAuthRedirectUri } from '@/components/shared/utils/config/config';
+import { cleanupUrl, handleOAuthCallback } from '@/external/deriv-core';
 import { useAccountSwitching } from '@/hooks/useAccountSwitching';
 import { useLanguageFromURL } from '@/hooks/useLanguageFromURL';
 import { StoreProvider } from '@/hooks/useStore';
 import { isPreviewMode, PREVIEW_BASE_PATH } from '@/utils/is-preview-mode';
 import { localize, TranslationProvider } from '@deriv-com/translations';
+import LandingPage from '../pages/landing/landing-page';
+import { hasEnteredApp, markAppEntered, shouldShowLandingPage } from '../pages/landing/landing-utils';
 import CoreStoreProvider from './CoreStoreProvider';
 import i18nInstance from './i18n';
 import './app-root.scss';
 
 const Layout = lazy(() => import('../components/layout'));
 const AppRoot = lazy(() => import('./app-root'));
+
+/**
+ * Bare visits to `/` land on the marketing page; any tab hash, OAuth
+ * callback, or same-session entry goes straight into the app. The preview
+ * route never shows the landing page.
+ */
+const LandingOrApp = () => {
+    const [showLanding, setShowLanding] = React.useState(() =>
+        shouldShowLandingPage(window.location.href, hasEnteredApp())
+    );
+
+    React.useEffect(() => {
+        const onHashChange = () => {
+            if (window.location.hash) setShowLanding(false);
+        };
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
+
+    const enterApp = (hashName: string) => {
+        markAppEntered();
+        window.location.hash = hashName;
+        setShowLanding(false);
+    };
+
+    if (showLanding) {
+        return <LandingPage onEnter={enterApp} />;
+    }
+    return <AppRoot />;
+};
 
 /**
  * Component wrapper to handle language URL parameter
@@ -55,7 +88,7 @@ const router = createBrowserRouter(
             }
         >
             {/* All child routes will be passed as children to Layout */}
-            <Route index element={<AppRoot />} />
+            <Route index element={<LandingOrApp />} />
             {/* App Builder embeds the template at /preview — render the same app shell */}
             <Route path='preview' element={<AppRoot />} />
         </Route>
@@ -78,12 +111,14 @@ function App() {
     React.useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
         if (!urlParams.has('code')) return;
+        // Login return: never bounce back to the landing page after cleanup.
+        markAppEntered();
 
         const handleCallback = async () => {
             try {
                 const authInfo = await handleOAuthCallback(window.location.href, {
                     clientId: process.env.NEXT_PUBLIC_DERIV_APP_ID || '',
-                    redirectUri: window.location.origin,
+                    redirectUri: getOAuthRedirectUri(),
                     scopes: 'trade',
                 });
 

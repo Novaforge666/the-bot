@@ -9,8 +9,8 @@ class ErrorBoundary extends React.Component {
     }
 
     componentDidCatch = (error, info) => {
-        if (window.TrackJS) window.TrackJS.console.log(this.props.root_store);
-
+        // Never log `this.props.root_store` to external services: it contains
+        // account/session state. Report only the error + component stack.
         this.setState({
             hasError: true,
             error,

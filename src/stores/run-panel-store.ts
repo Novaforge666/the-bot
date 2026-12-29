@@ -7,6 +7,7 @@ import { contract_stages, TContractStage } from '@/constants/contract-stage';
 import { run_panel } from '@/constants/run-panel';
 import { ErrorTypes, MessageTypes, observer, unrecoverable_errors } from '@/external/bot-skeleton';
 import { getSelectedTradeType } from '@/external/bot-skeleton/scratch/utils';
+import { setExecutionFast } from '@/external/bot-skeleton/services/tradeEngine/utils/execution-speed';
 import { handleBackendError, isBackendError } from '@/utils/error-handler';
 // import { journalError, switch_account_notification } from '@/utils/bot-notifications';
 import GTM from '@/utils/gtm';
@@ -54,6 +55,8 @@ export default class RunPanelStore {
             setContractStage: action,
             setHasOpenContract: action,
             setIsRunning: action,
+            execution_mode: observable,
+            toggleExecutionMode: action,
             onRunButtonClick: action,
             is_contract_buying_in_progress: observable,
             SetpurchaseInProgress: action,
@@ -94,6 +97,7 @@ export default class RunPanelStore {
         this.root_store = root_store;
         this.dbot = this.root_store.dbot;
         this.core = core;
+        setExecutionFast(this.execution_mode === 'fast');
         this.disposeReactionsFn = this.registerReactions();
         this.timer = null;
     }
@@ -103,6 +107,14 @@ export default class RunPanelStore {
     dialog_options = {};
     has_open_contract = false;
     is_running = false;
+    // 'fast' (default) collapses the engine's sleep() polls so execution
+    // happens on every tick with no added delay; 'normal' keeps upstream
+    // pacing. Persisted so the choice survives reloads; applied to the
+    // engine at construction time.
+    execution_mode: 'normal' | 'fast' =
+        typeof localStorage !== 'undefined' && localStorage.getItem('tick-extinction.execution-mode.v1') === 'normal'
+            ? 'normal'
+            : 'fast';
     is_statistics_info_modal_open = false;
     is_drawer_open = true;
     is_dialog_open = false;
@@ -158,6 +170,16 @@ export default class RunPanelStore {
             label: localize('Reports'),
             onClick: handleNotificationClick,
         });
+    };
+
+    toggleExecutionMode = () => {
+        this.execution_mode = this.execution_mode === 'fast' ? 'normal' : 'fast';
+        setExecutionFast(this.execution_mode === 'fast');
+        try {
+            localStorage.setItem('tick-extinction.execution-mode.v1', this.execution_mode);
+        } catch (e) {
+            // storage unavailable (private mode) — the toggle still applies for this session
+        }
     };
 
     onRunButtonClick = async () => {

@@ -175,8 +175,11 @@ export default class QuickStrategyStore implements IQuickStrategyStore {
                         el_value_input.innerHTML = `<block type="logic_boolean"><field name="BOOL">TRUE</field></block>`;
                     else
                         el_value_input.innerHTML = `<block type="logic_boolean"><field name="BOOL">FALSE</field></block>`;
-                else
-                    el_value_input.innerHTML = `<shadow type="math_number"><field name="NUM">${value}</field></shadow>`;
+                else {
+                    // Coerce through Number() so no caller-supplied string can break out of the field.
+                    const numeric_value = Number(value);
+                    el_value_input.innerHTML = `<shadow type="math_number"><field name="NUM">${Number.isFinite(numeric_value) ? numeric_value : 0}</field></shadow>`;
+                }
             });
         };
 
@@ -184,7 +187,8 @@ export default class QuickStrategyStore implements IQuickStrategyStore {
             const name_list = `${name.toUpperCase()}_LIST`;
             const el_blocks = strategy_dom?.querySelectorAll(`field[name="${name_list}"]`);
             el_blocks?.forEach((el_block: HTMLElement) => {
-                el_block.innerHTML = value;
+                // Field values are text, not markup — never assign via innerHTML.
+                el_block.textContent = value;
             });
         };
         const { unit, action, type, growth_rate, ...rest_data } = data;

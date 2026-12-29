@@ -9,6 +9,17 @@ const ACCOUNT_TYPE_KEY = 'account_type';
 
 const TOKEN_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
 
+// Stored values are untrusted (corrupt/truncated/legacy): parse defensively so
+// a bad entry degrades to "not logged in" instead of throwing through OAuth.
+function parseStored<T>(raw: string | null): T | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 // --- CSRF Token ---
 
 export function storeCSRFToken(token: string): void {
@@ -17,10 +28,8 @@ export function storeCSRFToken(token: string): void {
 }
 
 export function getCSRFToken(): string | null {
-  const raw = sessionStorage.getItem(CSRF_TOKEN_KEY);
-  if (!raw) return null;
-
-  const stored: StoredCSRFToken = JSON.parse(raw);
+  const stored = parseStored<StoredCSRFToken>(sessionStorage.getItem(CSRF_TOKEN_KEY));
+  if (!stored) return null;
   if (Date.now() - stored.createdAt > TOKEN_MAX_AGE_MS) {
     clearCSRFToken();
     return null;
@@ -40,10 +49,8 @@ export function storeCodeVerifier(verifier: string): void {
 }
 
 export function getCodeVerifier(): string | null {
-  const raw = sessionStorage.getItem(CODE_VERIFIER_KEY);
-  if (!raw) return null;
-
-  const stored: StoredCodeVerifier = JSON.parse(raw);
+  const stored = parseStored<StoredCodeVerifier>(sessionStorage.getItem(CODE_VERIFIER_KEY));
+  if (!stored) return null;
   if (Date.now() - stored.createdAt > TOKEN_MAX_AGE_MS) {
     clearCodeVerifier();
     return null;
@@ -62,10 +69,8 @@ export function storeAuthInfo(authInfo: AuthInfo): void {
 }
 
 export function getAuthInfo(): AuthInfo | null {
-  const raw = localStorage.getItem(AUTH_INFO_KEY);
-  if (!raw) return null;
-
-  const authInfo: AuthInfo = JSON.parse(raw);
+  const authInfo = parseStored<AuthInfo>(localStorage.getItem(AUTH_INFO_KEY));
+  if (!authInfo) return null;
   if (authInfo.expires_at && Date.now() > authInfo.expires_at * 1000) {
     return null; // Token expired
   }
@@ -83,9 +88,8 @@ export function storeDerivAccounts(accounts: DerivAccount[]): void {
 }
 
 export function getDerivAccounts(): DerivAccount[] | null {
-  const raw = localStorage.getItem(DERIV_ACCOUNTS_KEY);
-  if (!raw) return null;
-  return JSON.parse(raw);
+  const accounts = parseStored<unknown>(localStorage.getItem(DERIV_ACCOUNTS_KEY));
+  return Array.isArray(accounts) ? (accounts as DerivAccount[]) : null;
 }
 
 export function clearDerivAccounts(): void {

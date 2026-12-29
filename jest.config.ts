@@ -31,8 +31,11 @@ const config: Config = {
     // Automatically clear mock calls, instances, contexts and results before every test
     clearMocks: true,
 
-    // Indicates whether the coverage information should be collected while executing the test
-    collectCoverage: true,
+    // Coverage is opt-in (`npm run test:coverage`) — collecting it on every
+    // `npm test` roughly dominated test runtime. Thresholds below are a ratchet
+    // set just under the measured baseline (statements ~54% of files exercised
+    // by tests); raise them as store/page tests are added, never lower them.
+    collectCoverage: false,
 
     // An array of glob patterns indicating a set of files for which coverage information should be collected
     // collectCoverageFrom: undefined,
@@ -55,7 +58,14 @@ const config: Config = {
     // ],
 
     // An object that configures minimum threshold enforcement for coverage results
-    // coverageThreshold: undefined,
+    coverageThreshold: {
+        global: {
+            statements: 45,
+            branches: 25,
+            functions: 15,
+            lines: 45,
+        },
+    },
 
     // A path to a custom dependency extractor
     // dependencyExtractor: undefined,
@@ -105,6 +115,7 @@ const config: Config = {
         '^@/stores/(.*)$': '<rootDir>/src/stores/$1',
         '^@/pages/(.*)$': '<rootDir>/src/pages/$1',
         '^@/services/(.*)$': '<rootDir>/src/services/$1',
+        '^@/features/(.*)$': '<rootDir>/src/features/$1',
         // `@/` is mapped one directory at a time here, with no catch-all.
         '^@/translations$': '<rootDir>/src/translations',
         // The footer and mobile menu escape the alias to reach brand.config.json.

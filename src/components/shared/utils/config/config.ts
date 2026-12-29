@@ -86,6 +86,28 @@ export const getSocketURL = async (): Promise<string> => {
     }
 };
 
+/**
+ * Canonical production origin registered with Deriv for OAuth.
+ *
+ * This deployment is also reachable via automatic Vercel aliases
+ * (`thevert-the-vert.vercel.app`, per-deployment `thevert-<id>-the-vert.vercel.app`),
+ * but Deriv rejects any `redirect_uri` that is not registered on the app, so
+ * logging in from an alias lands on Deriv's error page. Always send the
+ * assigned production domain as the OAuth redirect target; the app serving
+ * that origin is the same deployment, so the callback still completes.
+ */
+export const CANONICAL_APP_ORIGIN = 'https://thevert-seven.vercel.app';
+
+export const resolveOAuthRedirectUri = (origin: string, hostname: string): string => {
+    const isVercelAlias =
+        hostname === 'thevert-the-vert.vercel.app' ||
+        (hostname.startsWith('thevert-') && hostname.endsWith('-the-vert.vercel.app'));
+    return isVercelAlias ? CANONICAL_APP_ORIGIN : origin;
+};
+
+export const getOAuthRedirectUri = (): string =>
+    resolveOAuthRedirectUri(window.location.origin, window.location.hostname);
+
 export const getDebugServiceWorker = () => {
     const debug_service_worker_flag = window.localStorage.getItem('debug_service_worker');
     if (debug_service_worker_flag) return !!parseInt(debug_service_worker_flag);
@@ -106,7 +128,7 @@ export const generateOAuthURL = async (prompt?: string): Promise<string> => {
 
         const config: AuthConfig = {
             clientId,
-            redirectUri: window.location.origin,
+            redirectUri: getOAuthRedirectUri(),
             scopes: 'trade',
             // Without this a Bot deployed in ES/FR/PT sends its clients to an
             // English login (#804). `getInitialLanguage()` is the same reader

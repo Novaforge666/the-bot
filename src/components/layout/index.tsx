@@ -1,10 +1,12 @@
 // @ts-nocheck — vendored bot code with known upstream type gaps; see AGENTS.md
 import { useEffect, useState } from 'react';
+import { hasEnteredApp, shouldShowLandingPage } from '@/pages/landing/landing-utils';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import { Outlet } from 'react-router';
 import { api_base } from '@/external/bot-skeleton';
 import { useStore } from '@/hooks/useStore';
+import { safeJsonParse } from '@/utils/safe-json-parse';
 import { useDevice } from '@deriv-com/ui';
 import { crypto_currencies_display_order, fiat_currencies_display_order } from '../shared';
 import Footer from './footer';
@@ -18,10 +20,14 @@ const Layout = observer(() => {
     const is_quick_strategy_active = store?.quick_strategy?.is_open;
     const isCallbackPage = window.location.pathname === '/callback';
 
-    const checkClientAccount = JSON.parse(localStorage.getItem('clientAccounts') ?? '{}');
+    // Corrupt/legacy storage values must not white-screen the layout on render.
+    const checkClientAccount = safeJsonParse<Record<string, { currency?: string }>>(
+        localStorage.getItem('clientAccounts'),
+        {},
+    );
     const getQueryParams = new URLSearchParams(window.location.search);
     const currency = getQueryParams.get('account') ?? '';
-    const accountsList = JSON.parse(localStorage.getItem('accountsList') ?? '{}');
+    const accountsList = safeJsonParse<Record<string, unknown>>(localStorage.getItem('accountsList'), {});
     const isClientAccountsPopulated = Object.keys(accountsList).length > 0;
     const ifClientAccountHasCurrency =
         Object.values(checkClientAccount).some((account: any) => account.currency === currency) ||
@@ -141,6 +147,20 @@ const Layout = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [isAuthenticating, isInitialAuthCheckComplete]);
+
+    // Marketing landing page on bare `/` visits renders without app chrome.
+    const [landingVisible, setLandingVisible] = useState(() =>
+        shouldShowLandingPage(window.location.href, hasEnteredApp())
+    );
+    useEffect(() => {
+        const onHashChange = () => setLandingVisible(shouldShowLandingPage(window.location.href, hasEnteredApp()));
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
+
+    if (landingVisible) {
+        return <Outlet />;
+    }
 
     return (
         <div

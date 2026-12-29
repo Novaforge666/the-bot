@@ -1,0 +1,472 @@
+// Landing page — orange-on-black marketing surface (header, live ticker, hero, stats, bots).
+.te-landing {
+    $orange: #f97316;
+    $orange-dark: #ea580c;
+    $orange-light: #fdba74;
+    $bg: #000000;
+    $panel: #0a0a0a;
+    $border: #262626;
+    $text: #fafafa;
+    $muted: #a3a3a3;
+    $green: #22c55e;
+    $red: #ef4444;
+
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse 60rem 30rem at 85% -5%, rgba(249, 115, 22, 0.16), transparent 60%),
+        linear-gradient(rgba(249, 115, 22, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(249, 115, 22, 0.045) 1px, transparent 1px), $bg;
+    background-size: auto, 4.8rem 4.8rem, 4.8rem 4.8rem, auto;
+    color: $text;
+    font-family: inherit;
+
+    &__header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 1.6rem;
+        padding: 1.2rem 2.4rem;
+        background: rgba(0, 0, 0, 0.88);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid $border;
+    }
+
+    &__brand {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    &__brand-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+        font-size: 1.7rem;
+        font-weight: bold;
+    }
+
+    &__brand-accent {
+        color: $orange;
+    }
+
+    &__powered {
+        font-size: 1.05rem;
+        font-weight: normal;
+        font-style: italic;
+        color: $muted;
+    }
+
+    &__deriv {
+        color: #ff444f;
+        font-weight: bold;
+    }
+
+    &__nav {
+        display: flex;
+        gap: 2rem;
+        margin-left: auto;
+
+        a {
+            color: $muted;
+            text-decoration: none;
+            font-size: 1.4rem;
+
+            &:hover {
+                color: $text;
+            }
+        }
+    }
+
+    &__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.8rem;
+        border: 1px solid $orange;
+        border-radius: 8px;
+        background: transparent;
+        color: $orange;
+        font-size: 1.4rem;
+        font-weight: bold;
+        padding: 0.8rem 1.8rem;
+        cursor: pointer;
+        white-space: nowrap;
+        text-decoration: none;
+
+        &:hover {
+            background: rgba(249, 115, 22, 0.14);
+        }
+
+        &--primary {
+            background: linear-gradient(90deg, #fb923c, $orange 55%, $orange-dark);
+            border-color: transparent;
+            color: #fff;
+
+            &:hover {
+                background: linear-gradient(90deg, $orange, $orange-dark);
+            }
+        }
+
+        &--ghost {
+            border-color: $border;
+            color: $text;
+
+            &:hover {
+                border-color: $orange;
+                background: transparent;
+                color: $orange;
+            }
+        }
+
+        &--light {
+            background: #f8fafc;
+            border-color: #f8fafc;
+            color: #111111;
+
+            &:hover {
+                background: #e2e8f0;
+            }
+        }
+
+        &--lg {
+            font-size: 1.6rem;
+            padding: 1.1rem 2.4rem;
+        }
+
+        &--xl {
+            font-size: 1.7rem;
+            padding: 1.6rem 2.4rem;
+            border-radius: 12px;
+        }
+    }
+
+    &__ticker {
+        overflow: hidden;
+        border-bottom: 1px solid $border;
+        background: #050505;
+        padding: 0.9rem 0;
+    }
+
+    &__ticker-track {
+        display: flex;
+        gap: 4.8rem;
+        width: max-content;
+        animation: te-landing-scroll 28s linear infinite;
+    }
+
+    @keyframes te-landing-scroll {
+        from {
+            transform: translateX(0);
+        }
+
+        to {
+            transform: translateX(-50%);
+        }
+    }
+
+    &__ticker-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        font-size: 1.3rem;
+        white-space: nowrap;
+    }
+
+    &__ticker-sym {
+        color: $text;
+        font-weight: bold;
+    }
+
+    &__ticker-up {
+        color: $green;
+    }
+
+    &__ticker-down {
+        color: $red;
+    }
+
+    &__ticker-flat {
+        color: $muted;
+    }
+
+    &__hero {
+        max-width: 96rem;
+        margin: 0 auto;
+        padding: 6.4rem 2.4rem 4rem;
+        text-align: center;
+    }
+
+    &__badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.9rem;
+        border: 1px solid rgba(249, 115, 22, 0.45);
+        background: rgba(249, 115, 22, 0.1);
+        border-radius: 999px;
+        padding: 0.8rem 1.8rem;
+        color: $orange-light;
+        font-size: 1.25rem;
+        font-weight: bold;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    &__badge-dot {
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 50%;
+        background: $green;
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+        animation: te-landing-pulse 1.8s ease-out infinite;
+    }
+
+    @keyframes te-landing-pulse {
+        0% {
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
+        }
+
+        70% {
+            box-shadow: 0 0 0 0.9rem rgba(34, 197, 94, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+        }
+    }
+
+    h1 {
+        font-size: clamp(3.4rem, 7vw, 6.2rem);
+        line-height: 1.08;
+        margin: 2.2rem 0 1.6rem;
+    }
+
+    &__grad {
+        background: linear-gradient(90deg, #fdba74, $orange 55%, $orange-dark);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    &__lede {
+        max-width: 68rem;
+        margin: 0 auto;
+        color: $muted;
+        font-size: 1.75rem;
+        line-height: 1.6;
+    }
+
+    &__cta-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.4rem;
+        max-width: 56rem;
+        margin: 3.6rem auto 0;
+    }
+
+    &__explore {
+        display: inline-block;
+        margin-top: 2.2rem;
+        color: $text;
+        font-size: 1.5rem;
+        font-weight: bold;
+        text-decoration: none;
+
+        &:hover {
+            color: $orange-light;
+        }
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.2rem;
+        max-width: 76rem;
+        margin: 4.8rem auto 0;
+        text-align: left;
+    }
+
+    &__stat {
+        display: flex;
+        align-items: center;
+        gap: 1.4rem;
+        background: rgba(10, 10, 10, 0.82);
+        border: 1px solid $border;
+        border-radius: 12px;
+        padding: 1.8rem 2rem;
+
+        &--highlight {
+            border-color: rgba(249, 115, 22, 0.55);
+        }
+    }
+
+    &__stat-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 4.4rem;
+        height: 4.4rem;
+        flex: none;
+        border-radius: 50%;
+        background: rgba(249, 115, 22, 0.16);
+        border: 1px solid $orange-dark;
+        color: $orange-light;
+    }
+
+    &__stat-text {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+
+        strong {
+            font-size: 1.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        small {
+            color: $muted;
+            font-size: 1.05rem;
+            letter-spacing: 0.12em;
+        }
+    }
+
+    &__live-dot {
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: $green;
+
+        &--off {
+            background: $muted;
+        }
+    }
+
+    &__cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.2rem;
+        justify-content: center;
+        margin-top: 3.2rem;
+    }
+
+    &__section {
+        max-width: 120rem;
+        margin: 0 auto;
+        padding: 5rem 2.4rem;
+
+        h2 {
+            font-size: 3rem;
+            margin-bottom: 1.2rem;
+        }
+    }
+
+    &__section-lede {
+        color: $muted;
+        font-size: 1.6rem;
+        margin-bottom: 2.4rem;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+        gap: 1.6rem;
+
+        &--features {
+            grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr));
+        }
+    }
+
+    &__card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        background: $panel;
+        border: 1px solid $border;
+        border-radius: 12px;
+        padding: 2rem;
+
+        &:hover {
+            border-color: $orange-dark;
+        }
+
+        h3 {
+            font-size: 1.8rem;
+        }
+
+        p {
+            color: $muted;
+            font-size: 1.4rem;
+            line-height: 1.55;
+            flex: 1;
+        }
+    }
+
+    &__glyph {
+        color: $orange;
+        font-size: 2.2rem;
+    }
+
+    &__epithet {
+        color: $muted;
+        font-size: 1.2rem;
+        font-style: italic;
+    }
+
+    &__meta {
+        color: $orange-light;
+        font-size: 1.3rem;
+    }
+
+    &__footer {
+        border-top: 1px solid $border;
+        padding: 3.2rem 2.4rem;
+        text-align: center;
+        color: $muted;
+        font-size: 1.3rem;
+
+        span {
+            display: block;
+            color: $text;
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            max-width: 72rem;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+    }
+
+    @media (min-width: 900px) {
+        &__stats {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+
+    @media (max-width: 720px) {
+        &__header {
+            padding: 1rem 1.6rem;
+        }
+
+        &__nav {
+            display: none;
+        }
+
+        &__brand-text {
+            font-size: 1.5rem;
+        }
+
+        &__hero {
+            padding: 4.8rem 1.6rem 3.2rem;
+        }
+
+        &__section {
+            padding: 3.2rem 1.6rem;
+        }
+    }
+}

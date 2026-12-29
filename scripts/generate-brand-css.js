@@ -197,35 +197,12 @@ const validateBrandConfig = () => {
     return true;
 };
 
-// Add script to package.json if it doesn't exist
-const addPackageScript = () => {
-    const packageJsonPath = path.join(__dirname, '../package.json');
-
-    if (!fs.existsSync(packageJsonPath)) {
-        console.log('⚠️  package.json not found, skipping script addition');
-        return;
-    }
-
-    const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-
-    if (!packageJson.scripts) {
-        packageJson.scripts = {};
-    }
-
-    if (!packageJson.scripts['generate:brand-css']) {
-        packageJson.scripts['generate:brand-css'] = 'node scripts/generate-brand-css.js';
-        fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2), 'utf8');
-        console.log('✅ Added "generate:brand-css" script to package.json');
-    }
-};
-
 // Main execution
 if (require.main === module) {
     console.log('🎨 Updating brand colors in _themes.scss...\n');
 
     validateBrandConfig();
     const hasChanges = updateBrandColorsInThemes();
-    addPackageScript();
 
     console.log('\n🎯 Next steps:');
     if (hasChanges) {

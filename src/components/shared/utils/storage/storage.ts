@@ -11,8 +11,21 @@ type TCookieStorageThis = {
     value: unknown;
 };
 
+const parseStoredObject = (raw: string | null): Record<string, unknown> => {
+    // Stored values can be corrupt/truncated (quota, older app version, manual
+    // edits). Degrade to `{}` instead of throwing into every reader.
+    try {
+        const parsed: unknown = JSON.parse(raw || '{}');
+        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+            ? (parsed as Record<string, unknown>)
+            : {};
+    } catch {
+        return {};
+    }
+};
+
 const getObject = function (this: { getItem: (key: string) => string | null }, key: string) {
-    return JSON.parse(this.getItem(key) || '{}');
+    return parseStoredObject(this.getItem(key));
 };
 
 const setObject = function (this: { setItem: (key: string, value: string) => void }, key: string, value: unknown) {
@@ -63,7 +76,7 @@ Store.prototype = {
     getObject(key: string) {
         return typeof this.storage.getObject === 'function' // Prevent runtime error in IE
             ? this.storage.getObject(key)
-            : JSON.parse(this.storage.getItem(key) || '{}');
+            : parseStoredObject(this.storage.getItem(key));
     },
     setObject(key: string, value: unknown) {
         if (typeof this.storage.setObject === 'function') {
@@ -105,7 +118,7 @@ InScriptStore.prototype = {
         }
     },
     getObject(key: string) {
-        return JSON.parse(this.get(key) || '{}');
+        return parseStoredObject(this.get(key));
     },
     setObject(key: string, value: unknown) {
         this.set(key, JSON.stringify(value));
